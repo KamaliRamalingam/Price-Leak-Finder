@@ -1,7 +1,7 @@
 {
-  "author": "{{author}}",
+  "author": "Kamali Ramalingam",
   "name": "pkgceb56f19",
-  "description": "{{description}}",
+  "description": "B2B Price-Leak Finder: compares invoiced prices against agreed customer discounts and campaign discounts to flag invoice lines billed below the agreed price. Includes CSV upload for customers, products, campaigns and invoice lines, plus a filterable dashboard with per-customer drill-down and review marking.",
   "dependencies": {
     "mcpServer": "8.10"
   },
