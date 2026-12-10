@@ -1,0 +1,55 @@
+/**
+ * Everything the Price-Leak Finder overview shows for one {@link PriceLeakAnalysis.Criteria}: summary
+ * figures, the ranked customer table and the chart totals.
+ */
+type PriceLeakAnalysis.Result {
+  /**
+   * The threshold that was applied, as a fraction.
+   */
+  threshold: double
+
+  /**
+   * Total SEK lost over all flagged lines.
+   */
+  totalLeakSek: double
+
+  /**
+   * Number of invoice lines flagged as possible leaks.
+   */
+  flaggedLineCount: int
+
+  /**
+   * Number of customers with at least one flagged line.
+   */
+  affectedCustomerCount: int
+
+  /**
+   * Number of affected customers already marked as reviewed.
+   */
+  reviewedCustomerCount: int
+
+  /**
+   * Number of invoice lines (flagged or not) that match the filters.
+   */
+  linesInScope: int
+
+  /**
+   * Affected customers, sorted by {@link PriceLeakAnalysis.CustomerRow#totalLeakSek} descending.
+   */
+  customers: [PriceLeakAnalysis.CustomerRow]
+
+  /**
+   * Money lost per rep, largest first.
+   */
+  byRep: [PriceLeakAnalysis.GroupTotal]
+
+  /**
+   * Money lost per product group, largest first.
+   */
+  byProductGroup: [PriceLeakAnalysis.GroupTotal]
+
+  /**
+   * Money lost per invoice month (label `YYYY-MM`), oldest first.
+   */
+  byMonth: [PriceLeakAnalysis.GroupTotal]
+}

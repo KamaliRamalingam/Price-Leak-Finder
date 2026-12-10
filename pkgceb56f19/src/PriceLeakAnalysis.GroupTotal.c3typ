@@ -1,0 +1,19 @@
+/**
+ * Money lost for one rep or one product group, used by the charts in {@link PriceLeakAnalysis.Result}.
+ */
+type PriceLeakAnalysis.GroupTotal {
+  /**
+   * Rep name or product group.
+   */
+  label: string
+
+  /**
+   * Sum of {@link PricingInvoiceLine#leakSek} over flagged lines in the group.
+   */
+  leakSek: double
+
+  /**
+   * Number of flagged lines in the group.
+   */
+  flaggedLines: int
+}

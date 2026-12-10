@@ -1,0 +1,39 @@
+/**
+ * Outcome of one {@link PriceLeakData#importCsv} upload, shown to the controller after the upload.
+ */
+type PriceLeakData.ImportResult {
+  /**
+   * The file kind that was uploaded.
+   */
+  kind: string enum PriceLeakData.FileKind
+
+  /**
+   * Data rows found in the file (header excluded).
+   */
+  rowsRead: int
+
+  /**
+   * Rows stored.
+   */
+  rowsLoaded: int
+
+  /**
+   * Rows skipped because a value was missing or not a number/date.
+   */
+  rowsRejected: int
+
+  /**
+   * Up to 20 messages describing rejected rows.
+   */
+  errors: [string]
+
+  /**
+   * Invoice lines whose expected price was recomputed after the upload.
+   */
+  linesRecomputed: int
+
+  /**
+   * Invoice lines whose customer or product is not (yet) uploaded, so no expected price can be computed.
+   */
+  linesUnmatched: int
+}

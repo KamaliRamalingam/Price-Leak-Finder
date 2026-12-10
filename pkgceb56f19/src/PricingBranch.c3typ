@@ -1,0 +1,20 @@
+/**
+ * Location of a sales branch, used to place {@link PricingCustomer#branch} on the map. The `id` is the branch name
+ * exactly as it appears in `customers.csv` (e.g. `Stockholm`).
+ */
+entity type PricingBranch {
+  /**
+   * Latitude in decimal degrees (WGS84).
+   */
+  latitude: double
+
+  /**
+   * Longitude in decimal degrees (WGS84).
+   */
+  longitude: double
+
+  /**
+   * Sales region the branch belongs to, e.g. `East`.
+   */
+  region: string
+}

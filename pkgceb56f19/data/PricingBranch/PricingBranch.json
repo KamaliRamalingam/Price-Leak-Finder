@@ -1,0 +1,7 @@
+[
+  { "id": "Stockholm", "latitude": 59.3293, "longitude": 18.0686, "region": "East" },
+  { "id": "Uppsala", "latitude": 59.8586, "longitude": 17.6389, "region": "East" },
+  { "id": "Linkoping", "latitude": 58.4108, "longitude": 15.6214, "region": "East" },
+  { "id": "Gothenburg", "latitude": 57.7089, "longitude": 11.9746, "region": "West" },
+  { "id": "Malmo", "latitude": 55.605, "longitude": 13.0038, "region": "South" }
+]

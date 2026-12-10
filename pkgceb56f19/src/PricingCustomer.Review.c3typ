@@ -1,0 +1,20 @@
+/**
+ * The pricing controller's review status for one {@link PricingCustomer}. Its `id` is the customer id, so
+ * the status is kept when customer data is re-uploaded. `meta.updated` records when it last changed.
+ */
+entity type PricingCustomer.Review {
+  /**
+   * The customer that was reviewed.
+   */
+  customer: PricingCustomer
+
+  /**
+   * True once the controller has looked at the customer's possible leaks.
+   */
+  reviewed: boolean
+
+  /**
+   * Id of the user who last changed the review status.
+   */
+  reviewedBy: string
+}

@@ -1,0 +1,72 @@
+/**
+ * One invoice line from `invoice_lines.csv`, plus the expected price and gap derived by
+ * {@link PriceLeakData#recompute}. A line whose {@link PricingInvoiceLine#gapPct} is above the controller's
+ * threshold is a possible leak that needs review.
+ */
+@db(index=['customer, invoiceDate', 'gapPct', 'productGroup'])
+entity type PricingInvoiceLine {
+  /**
+   * Invoice date (the `date` column).
+   */
+  invoiceDate: !datetime
+
+  /**
+   * Customer billed on this line.
+   */
+  customer: !PricingCustomer
+
+  /**
+   * Product sold on this line.
+   */
+  product: !PricingProduct
+
+  /**
+   * Quantity invoiced.
+   */
+  quantity: double
+
+  /**
+   * Unit price actually invoiced, in SEK.
+   */
+  invoicedPrice: double
+
+  /**
+   * Product group copied from the product when derived values are computed.
+   */
+  productGroup: string
+
+  /**
+   * List price copied from the product when derived values are computed.
+   */
+  listPrice: double
+
+  /**
+   * Customer's agreed discount copied when derived values are computed.
+   */
+  agreedDiscount: double
+
+  /**
+   * Campaign extra discount that applied on the invoice date, or 0 when no campaign was active.
+   */
+  extraDiscount: double
+
+  /**
+   * Campaign whose window covered the invoice date, if any.
+   */
+  campaign: PricingCampaign
+
+  /**
+   * `listPrice * (1 - agreedDiscount - extraDiscount)`; null when the customer or product is unknown.
+   */
+  expectedPrice: double
+
+  /**
+   * `1 - invoicedPrice / expectedPrice`; positive means the customer paid less than agreed terms.
+   */
+  gapPct: double
+
+  /**
+   * `max(0, expectedPrice - invoicedPrice) * quantity`, in SEK.
+   */
+  leakSek: double
+}

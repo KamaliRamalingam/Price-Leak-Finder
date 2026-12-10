@@ -1,0 +1,49 @@
+/**
+ * One row of the ranked customer table returned in {@link PriceLeakAnalysis.Result#customers}.
+ */
+type PriceLeakAnalysis.CustomerRow {
+  /**
+   * {@link PricingCustomer#id}.
+   */
+  customerId: string
+
+  /**
+   * {@link PricingCustomer#segment}.
+   */
+  segment: string
+
+  /**
+   * {@link PricingCustomer#branch}.
+   */
+  branch: string
+
+  /**
+   * {@link PricingCustomer#rep}.
+   */
+  rep: string
+
+  /**
+   * Customer's agreed discount as a fraction.
+   */
+  agreedDiscount: double
+
+  /**
+   * Number of possible-leak lines for the customer within the criteria.
+   */
+  flaggedLines: int
+
+  /**
+   * Sum of {@link PricingInvoiceLine#leakSek} over the flagged lines.
+   */
+  totalLeakSek: double
+
+  /**
+   * Average {@link PricingInvoiceLine#gapPct} over the flagged lines, as a fraction.
+   */
+  avgGapPct: double
+
+  /**
+   * True when the controller has marked the customer as reviewed ({@link PricingCustomer.Review#reviewed}).
+   */
+  reviewed: boolean
+}

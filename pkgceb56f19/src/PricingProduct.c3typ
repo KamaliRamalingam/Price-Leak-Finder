@@ -1,0 +1,16 @@
+/**
+ * A catalogue product and its list price, loaded from `products.csv` (`product_id` becomes
+ * {@link PricingProduct#id}).
+ */
+@db(index=['productGroup'])
+entity type PricingProduct {
+  /**
+   * Product group, used to match {@link PricingCampaign}s, e.g. `Lighting`.
+   */
+  productGroup: string
+
+  /**
+   * List price in SEK before any discount.
+   */
+  listPrice: double
+}

@@ -1,0 +1,41 @@
+/**
+ * The controller's current threshold and filters, passed to {@link PriceLeakAnalysis#analyze} and
+ * {@link PriceLeakAnalysis#flaggedLines}. An empty filter field means "all".
+ */
+type PriceLeakAnalysis.Criteria {
+  /**
+   * A line is a possible leak when its gap is above this fraction (`0.02` = 2%). Defaults to
+   * {@link PriceLeakAnalysis#DEFAULT_THRESHOLD}.
+   */
+  threshold: double
+
+  /**
+   * Only customers handled by this rep.
+   */
+  rep: string
+
+  /**
+   * Only customers served by this branch.
+   */
+  branch: string
+
+  /**
+   * Only customers in this segment.
+   */
+  segment: string
+
+  /**
+   * Only lines for products in this product group.
+   */
+  productGroup: string
+
+  /**
+   * Only lines invoiced on or after this day.
+   */
+  startDate: datetime
+
+  /**
+   * Only lines invoiced on or before this day.
+   */
+  endDate: datetime
+}

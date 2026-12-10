@@ -1,0 +1,498 @@
+/*
+  Price-Leak Finder app tokens + type scale.
+  One place for the product's palette: components reference --plf-* only (never raw hex), and
+  `.dark` swaps the values, the same way the C3 token cascade in tokens.css does.
+*/
+:root {
+  /* "Warm neutral" theme (default): paper background, forest-green ink, ochre/terracotta accents. */
+  --plf-bg: #faf7f2;
+  --plf-card: #ffffff;
+  --plf-border: #e7dfd3;
+  --plf-text: #24261f;
+  --plf-text-muted: #6b645a;
+  --plf-title: #1f4d2e;
+  --plf-brand-accent: #9a6a10;
+  --plf-primary: #1f5132;
+  --plf-primary-hover: #173e27;
+  --plf-primary-soft: #e8f0e8;
+  --plf-primary-tint: #bfd3c2;
+  --plf-on-primary: #ffffff;
+  --plf-row-hover: #fbf8f3;
+  --plf-row-selected: #eef4ee;
+  --plf-header-bg: #f2eadf;
+  --plf-skeleton: #efe9df;
+  --plf-track: #ebe4d8;
+  --plf-danger: #b3261e;
+  --plf-sev-high-fg: #a3271d;
+  --plf-sev-high-bg: #f9e1dd;
+  --plf-sev-medium-fg: #8a5a00;
+  --plf-sev-medium-bg: #fcefc7;
+  --plf-sev-low-fg: #5b5850;
+  --plf-sev-low-bg: #efebe4;
+  --plf-success-fg: #1f5132;
+  --plf-success-bg: #dcebdd;
+  --plf-scrim: rgb(36 38 31 / 0.35);
+  --plf-shadow: 0 1px 2px rgb(36 38 31 / 0.04);
+  --plf-shadow-drawer: -8px 0 24px rgb(36 38 31 / 0.14);
+  --plf-radius: 12px;
+  --plf-radius-sm: 8px;
+  --plf-font: 'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  /* KPI / status card tones (pale fill + coloured left edge, like the reference cards) */
+  --plf-tone-primary-bg: #e3efe4;
+  --plf-tone-primary-edge: #2e7d4f;
+  --plf-tone-warning-bg: #fcf0cf;
+  --plf-tone-warning-edge: #d39a1d;
+  --plf-tone-danger-bg: #f8e1dc;
+  --plf-tone-danger-edge: #c0392b;
+  --plf-tone-neutral-bg: #ffffff;
+  --plf-tone-neutral-edge: #d9cfc0;
+
+  /* Hero band: deep forest green with cream text */
+  --plf-hero-from: #1d4a2f;
+  --plf-hero-via: #245a3a;
+  --plf-hero-to: #3b6b47;
+  --plf-hero-text: #fffdf8;
+  --plf-hero-muted: rgb(255 253 248 / 0.82);
+  --plf-glass: rgb(255 253 248 / 0.12);
+  --plf-glass-border: rgb(255 253 248 / 0.26);
+  --plf-hero-cta-bg: #fffdf8;
+  --plf-hero-cta-fg: #1f4d2e;
+  --plf-hero-cta-hover: #f2eadf;
+
+  /* Section headings are plain green text on a beige rule; footers and insight panel */
+  --plf-tab-bg: transparent;
+  --plf-tab-fg: #1f4d2e;
+  --plf-tab-pad: 0px;
+  --plf-tab-rule: #e7dfd3;
+  --plf-footer-bg: #f7f2ea;
+  --plf-insight-bg: #1f3a2a;
+  --plf-insight-fg: #fffdf8;
+  --plf-insight-accent: #e2b04a;
+  --plf-insight-accent-fg: #24261f;
+
+  /* Chart series: greens first, then ochre, terracotta, sand */
+  --plf-series-1: #1f5132;
+  --plf-series-2: #3f7d58;
+  --plf-series-3: #6f9f7a;
+  --plf-series-4: #c8932f;
+  --plf-series-5: #b5583f;
+  --plf-series-6: #d8c8a8;
+
+  /* Avatar pairs (bg / fg) */
+  --plf-avatar-1-bg: #dcebdd;
+  --plf-avatar-1-fg: #1f5132;
+  --plf-avatar-2-bg: #fcefc7;
+  --plf-avatar-2-fg: #7a4e00;
+  --plf-avatar-3-bg: #f6ddd5;
+  --plf-avatar-3-fg: #8c3a22;
+  --plf-avatar-4-bg: #e5e9f2;
+  --plf-avatar-4-fg: #344a6b;
+  --plf-avatar-5-bg: #efe3f0;
+  --plf-avatar-5-fg: #6a3a6e;
+  --plf-avatar-6-bg: #ece6dc;
+  --plf-avatar-6-fg: #4d473e;
+}
+
+.dark {
+  /* "Navy dashboard" theme: deep indigo-navy surfaces, cyan highlights (matches the reference dashboards). */
+  --plf-bg: #2a2849;
+  --plf-card: #23213f;
+  --plf-border: #3d3f6e;
+  --plf-text: #f1f5f9;
+  --plf-text-muted: #aeb2d5;
+  --plf-primary: #38bdf8;
+  --plf-primary-hover: #7dd3fc;
+  --plf-primary-soft: #1c3557;
+  --plf-primary-tint: #2a5a80;
+  --plf-on-primary: #10102a;
+  --plf-row-hover: #2c2a50;
+  --plf-row-selected: #1c3557;
+  --plf-header-bg: #1d1b36;
+  --plf-skeleton: #34325a;
+  --plf-track: #3a3866;
+  --plf-danger: #fb7185;
+  --plf-sev-high-fg: #fda4af;
+  --plf-sev-high-bg: #4c1530;
+  --plf-sev-medium-fg: #fcd34d;
+  --plf-sev-medium-bg: #4a3214;
+  --plf-sev-low-fg: #cbd5e1;
+  --plf-sev-low-bg: #34325a;
+  --plf-success-fg: #6ee7b7;
+  --plf-success-bg: #0f3d3a;
+  --plf-scrim: rgb(10 9 28 / 0.65);
+  --plf-shadow: none;
+  --plf-shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.5);
+
+  --plf-title: #f1f5f9;
+  --plf-brand-accent: #38bdf8;
+  --plf-tab-bg: #38bdf8;
+  --plf-tab-fg: #10102a;
+  --plf-tab-pad: 16px;
+  --plf-tab-rule: #38bdf8;
+  --plf-insight-accent: #38bdf8;
+  --plf-insight-accent-fg: #10102a;
+  --plf-hero-text: #ffffff;
+  --plf-hero-muted: rgb(255 255 255 / 0.8);
+
+  --plf-tone-primary-bg: #1c3557;
+  --plf-tone-primary-edge: #38bdf8;
+  --plf-tone-warning-bg: #3a3020;
+  --plf-tone-warning-edge: #fbbf24;
+  --plf-tone-danger-bg: #3d1d34;
+  --plf-tone-danger-edge: #fb7185;
+  --plf-tone-neutral-bg: #23213f;
+  --plf-tone-neutral-edge: #3d3f6e;
+  --plf-footer-bg: #46445f;
+  --plf-insight-bg: #1d1b36;
+  --plf-insight-fg: #f1f5f9;
+
+  --plf-hero-from: #1d2b5e;
+  --plf-hero-via: #27286a;
+  --plf-hero-to: #3b2a7a;
+  --plf-glass: rgb(255 255 255 / 0.08);
+  --plf-glass-border: rgb(56 189 248 / 0.35);
+  --plf-hero-cta-bg: #38bdf8;
+  --plf-hero-cta-fg: #10102a;
+  --plf-hero-cta-hover: #7dd3fc;
+
+  --plf-series-1: #38bdf8;
+  --plf-series-2: #7dd3fc;
+  --plf-series-3: #0ea5e9;
+  --plf-series-4: #bae6fd;
+  --plf-series-5: #0369a1;
+  --plf-series-6: #e0f2fe;
+
+  --plf-avatar-1-bg: #1c3557;
+  --plf-avatar-1-fg: #bae6fd;
+  --plf-avatar-2-bg: #3b2a7a;
+  --plf-avatar-2-fg: #ddd6fe;
+  --plf-avatar-3-bg: #134e4a;
+  --plf-avatar-3-fg: #99f6e4;
+  --plf-avatar-4-bg: #4a3214;
+  --plf-avatar-4-fg: #fde68a;
+  --plf-avatar-5-bg: #4c1530;
+  --plf-avatar-5-fg: #fecdd3;
+  --plf-avatar-6-bg: #34325a;
+  --plf-avatar-6-fg: #e2e8f0;
+}
+
+/*
+  Warm theme: C3 design-system controls (inputs, comboboxes, checkboxes, solid accent buttons, popovers) use the
+  same paper/green palette. Defined before the `.dark` block so the navy overrides still win in dark mode.
+*/
+:root {
+  --c3-style-basic-bg-page: #faf7f2;
+  --c3-style-basic-bg-secondary: #f5efe6;
+  --c3-style-basic-bg-hover: rgb(31 81 50 / 0.06);
+  --c3-style-basic-bg-selected: #e8f0e8;
+  --c3-style-basic-border-border: #e7dfd3;
+  --c3-style-basic-border-input: #d9cfc0;
+  --c3-style-basic-fg-accent: #1f5132;
+  --c3-style-basic-bg-accent: #e8f0e8;
+  --c3-style-basic-bg-accent-inverse: #1f5132;
+  --c3-style-basic-border-accent: #1f5132;
+}
+
+/*
+  In dark mode the C3 design-system controls (Combobox, Input, Checkbox, Pagination, popovers) follow the navy
+  surfaces too. This file is imported after tokens.css, so these neutral-surface overrides win at equal specificity.
+*/
+.dark {
+  --c3-style-basic-bg-page: #2a2849;
+  --c3-style-basic-bg-primary: #23213f;
+  --c3-style-basic-bg-secondary: #2c2a50;
+  --c3-style-basic-bg-input: #1d1b36;
+  --c3-style-basic-bg-hover: rgb(255 255 255 / 0.06);
+  --c3-style-basic-bg-selected: #1c3557;
+  --c3-style-basic-border-border: #3d3f6e;
+  --c3-style-basic-border-input: #4a4c7d;
+  --c3-style-basic-fg-accent: #38bdf8;
+  --c3-style-basic-bg-accent: #1c3557;
+  --c3-style-basic-bg-accent-inverse: #38bdf8;
+  --c3-style-basic-border-accent: #38bdf8;
+}
+
+@layer components {
+  .plf-root {
+    font-family: var(--plf-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--plf-text);
+    background-color: var(--plf-bg);
+  }
+
+  /* Type scale: page title 24/600, section title 16/600, body 14/400, caption 12 muted, KPI 32/600. */
+  .plf-th {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--plf-text-muted);
+  }
+
+  .plf-field-label {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--plf-text);
+  }
+
+  .plf-title {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--plf-title);
+  }
+  .plf-section-title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--plf-title);
+  }
+  .plf-body {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+  .plf-caption {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--plf-text-muted);
+  }
+  .plf-label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--plf-text-muted);
+  }
+  .plf-kpi-value {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .plf-card {
+    background-color: var(--plf-card);
+    border: 1px solid var(--plf-border);
+    border-radius: var(--plf-radius);
+    box-shadow: var(--plf-shadow);
+  }
+
+  .plf-focus:focus-visible {
+    outline: 2px solid var(--plf-primary);
+    outline-offset: 2px;
+  }
+
+  .plf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+    color: var(--plf-primary);
+    background-color: var(--plf-primary-soft);
+  }
+
+  .plf-sev {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border-left: 3px solid currentColor;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .plf-sev--high {
+    color: var(--plf-sev-high-fg);
+    background-color: var(--plf-sev-high-bg);
+  }
+  .plf-sev--medium {
+    color: var(--plf-sev-medium-fg);
+    background-color: var(--plf-sev-medium-bg);
+  }
+  .plf-sev--low {
+    color: var(--plf-sev-low-fg);
+    background-color: var(--plf-sev-low-bg);
+  }
+
+  /* Thin inline bar for "SEK lost" (native <progress>, so the width needs no inline style). */
+  .plf-bar {
+    appearance: none;
+    width: 56px;
+    height: 4px;
+    border: 0;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: var(--plf-track);
+    color: var(--plf-primary);
+  }
+  .plf-bar::-webkit-progress-bar {
+    background-color: var(--plf-track);
+    border-radius: 9999px;
+  }
+  .plf-bar::-webkit-progress-value {
+    background-color: var(--plf-primary);
+    border-radius: 9999px;
+  }
+  .plf-bar::-moz-progress-bar {
+    background-color: var(--plf-primary);
+    border-radius: 9999px;
+  }
+
+  .plf-skeleton {
+    border-radius: 6px;
+    background-color: var(--plf-skeleton);
+    animation: plf-pulse 1.4s ease-in-out infinite;
+  }
+
+  .plf-hero {
+    color: var(--plf-hero-text);
+    background-image:
+      radial-gradient(circle at 85% 0%, rgb(255 255 255 / 0.16), transparent 45%),
+      radial-gradient(circle at 0% 100%, rgb(255 255 255 / 0.08), transparent 40%),
+      linear-gradient(120deg, var(--plf-hero-from), var(--plf-hero-via) 55%, var(--plf-hero-to));
+    border-radius: 16px;
+  }
+  .plf-glass {
+    background-color: var(--plf-glass);
+    border: 1px solid var(--plf-glass-border);
+    backdrop-filter: blur(6px);
+  }
+
+  .plf-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .plf-avatar--1 { background-color: var(--plf-avatar-1-bg); color: var(--plf-avatar-1-fg); }
+  .plf-avatar--2 { background-color: var(--plf-avatar-2-bg); color: var(--plf-avatar-2-fg); }
+  .plf-avatar--3 { background-color: var(--plf-avatar-3-bg); color: var(--plf-avatar-3-fg); }
+  .plf-avatar--4 { background-color: var(--plf-avatar-4-bg); color: var(--plf-avatar-4-fg); }
+  .plf-avatar--5 { background-color: var(--plf-avatar-5-bg); color: var(--plf-avatar-5-fg); }
+  .plf-avatar--6 { background-color: var(--plf-avatar-6-bg); color: var(--plf-avatar-6-fg); }
+
+  .plf-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  /* Leaflet tooltip restyled to match the cards */
+  .plf-map .leaflet-tooltip.plf-map-tip {
+    background-color: var(--plf-card);
+    color: var(--plf-text);
+    border: 1px solid var(--plf-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgb(15 23 42 / 0.12);
+    padding: 4px 8px;
+    font-family: var(--plf-font);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .plf-map .leaflet-tooltip.plf-map-tip::before {
+    display: none;
+  }
+  /* Calm, desaturated basemap so the bubbles stand out; inverted for dark mode. */
+  .plf-map .plf-map-tiles {
+    filter: grayscale(1) sepia(0.25) contrast(0.9) brightness(1.04);
+  }
+  .dark .plf-map .plf-map-tiles {
+    filter: grayscale(1) invert(1) brightness(0.75) sepia(0.6) hue-rotate(195deg) saturate(2.2) contrast(0.95);
+  }
+  .plf-map.leaflet-container {
+    background-color: var(--plf-header-bg);
+    font-family: var(--plf-font);
+  }
+
+  /* Cyan/blue label tab that heads a dashboard section ("Leak highlights", ...) */
+  .plf-section-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 var(--plf-tab-pad);
+    border-radius: 6px 6px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--plf-tab-fg);
+    background-color: var(--plf-tab-bg);
+  }
+  .plf-section-rule {
+    border-top: 2px solid var(--plf-tab-rule);
+  }
+
+  /* "Best ... last period" style strip at the bottom of a card */
+  .plf-card-footer {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 -24px -24px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--plf-border);
+    border-radius: 0 0 var(--plf-radius) var(--plf-radius);
+    background-color: var(--plf-footer-bg);
+  }
+  .plf-card-footer__leader {
+    flex: 1;
+    min-width: 16px;
+    border-bottom: 2px dotted var(--plf-text-muted);
+    opacity: 0.6;
+    transform: translateY(-4px);
+  }
+
+  .plf-insight {
+    color: var(--plf-insight-fg);
+    background-color: var(--plf-insight-bg);
+    border: 1px solid var(--plf-border);
+    border-radius: var(--plf-radius);
+  }
+
+  .plf-select {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--plf-border);
+    border-radius: var(--plf-radius-sm);
+    background-color: var(--plf-card);
+    color: var(--plf-text);
+    font-size: 14px;
+  }
+}
+
+@keyframes plf-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plf-skeleton {
+    animation: none;
+  }
+}

@@ -1,0 +1,37 @@
+/**
+ * A contractor customer and its negotiated discount off list price, loaded from `customers.csv`
+ * (`customer_id` becomes {@link PricingCustomer#id}).
+ */
+@db(index=['rep', 'branch', 'segment'])
+entity type PricingCustomer {
+  /**
+   * Customer segment, e.g. `Electrical Contractor`.
+   */
+  segment: string
+
+  /**
+   * Branch that serves the customer, e.g. `Stockholm`.
+   */
+  branch: string
+
+  /**
+   * Sales rep responsible for the customer's pricing.
+   */
+  rep: string
+
+  /**
+   * Negotiated discount off list price as a fraction (`0.20` = 20%).
+   */
+  agreedDiscount: double
+
+  /**
+   * Invoice lines billed to this customer.
+   */
+  invoiceLines: [PricingInvoiceLine](customer)
+
+  /**
+   * Marks (or un-marks) the customer as reviewed by the pricing controller and returns the stored
+   * {@link PricingCustomer.Review}. The review survives re-uploads of `customers.csv`.
+   */
+  markReviewed: member function(reviewed: boolean): PricingCustomer.Review js-server
+}

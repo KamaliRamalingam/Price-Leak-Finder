@@ -1,0 +1,26 @@
+/**
+ * A legitimate, time-boxed extra discount on a product group, loaded from `campaigns.csv`. Invoice lines
+ * dated inside the window get {@link PricingCampaign#extraDiscount} on top of the customer's agreed discount.
+ */
+@db(index=['productGroup'])
+entity type PricingCampaign {
+  /**
+   * Product group the campaign applies to; matches {@link PricingProduct#productGroup}.
+   */
+  productGroup: !string
+
+  /**
+   * First day of the campaign (inclusive).
+   */
+  startDate: !datetime
+
+  /**
+   * Last day of the campaign (inclusive).
+   */
+  endDate: !datetime
+
+  /**
+   * Extra discount off list price as a fraction (`0.05` = 5%).
+   */
+  extraDiscount: double
+}

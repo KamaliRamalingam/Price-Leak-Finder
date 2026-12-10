@@ -1,0 +1,59 @@
+/**
+ * Values the filter dropdowns offer, and how much data is loaded, from {@link PriceLeakAnalysis#filterOptions}.
+ */
+type PriceLeakAnalysis.FilterOptions {
+  /**
+   * Distinct reps, sorted.
+   */
+  reps: [string]
+
+  /**
+   * Distinct branches, sorted.
+   */
+  branches: [string]
+
+  /**
+   * Distinct segments, sorted.
+   */
+  segments: [string]
+
+  /**
+   * Distinct product groups, sorted.
+   */
+  productGroups: [string]
+
+  /**
+   * Earliest invoice date loaded.
+   */
+  firstDate: datetime
+
+  /**
+   * Latest invoice date loaded.
+   */
+  lastDate: datetime
+
+  /**
+   * Customers loaded.
+   */
+  customerCount: int
+
+  /**
+   * Products loaded.
+   */
+  productCount: int
+
+  /**
+   * Campaigns loaded.
+   */
+  campaignCount: int
+
+  /**
+   * Invoice lines loaded.
+   */
+  invoiceLineCount: int
+
+  /**
+   * Invoice lines whose customer or product is missing, so they cannot be checked.
+   */
+  unmatchedLineCount: int
+}

@@ -1,0 +1,28 @@
+/**
+ * Finds invoice lines where a customer paid less than its agreed terms ("possible leaks") and ranks
+ * customers by money lost. Expected price is `list_price * (1 - agreed_discount - extra_discount)`.
+ */
+type PriceLeakAnalysis {
+  /**
+   * Threshold used when {@link PriceLeakAnalysis.Criteria#threshold} is not set: gaps of 2% or less are
+   * treated as normal rounding noise.
+   */
+  DEFAULT_THRESHOLD: const double = 0.02
+
+  /**
+   * Returns the summary figures, the customers ranked by SEK lost, and SEK lost by rep and product group for
+   * the given threshold and filters.
+   */
+  analyze: function(criteria: PriceLeakAnalysis.Criteria): PriceLeakAnalysis.Result js-server
+
+  /**
+   * Returns one customer's flagged invoice lines (largest leak first, at most 1000) for the drill-down.
+   */
+  flaggedLines: function(customerId: !string, criteria: PriceLeakAnalysis.Criteria): [PricingInvoiceLine] js-server
+
+  /**
+   * Returns the values for the rep, branch, segment and product group filters, the invoice date range and
+   * row counts of the loaded data.
+   */
+  filterOptions: function(): PriceLeakAnalysis.FilterOptions js-server
+}

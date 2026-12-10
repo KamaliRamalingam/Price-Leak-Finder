@@ -1,0 +1,20 @@
+/**
+ * Loads the controller's CSV files into {@link PricingCustomer}, {@link PricingProduct},
+ * {@link PricingCampaign} and {@link PricingInvoiceLine}, and keeps each line's expected price up to date.
+ */
+type PriceLeakData {
+  /**
+   * Parses one uploaded CSV file and stores its rows, then recomputes every invoice line's expected price,
+   * gap and leak. Discounts above 1 are read as percentages (`20` = 20%). Dates are `YYYY-MM-DD`. When
+   * `append` is true, rows are added to (or update) the existing data; otherwise the file replaces all
+   * existing rows of that kind.
+   */
+  importCsv: function(kind: !string enum PriceLeakData.FileKind, csvText: !string, append: boolean): PriceLeakData.ImportResult js-server
+
+  /**
+   * Recomputes {@link PricingInvoiceLine#expectedPrice}, `gapPct` and `leakSek` for every invoice line from the
+   * current customers, products and campaigns. Returns only
+   * {@link PriceLeakData.ImportResult#linesRecomputed} and {@link PriceLeakData.ImportResult#linesUnmatched}.
+   */
+  recompute: function(): PriceLeakData.ImportResult js-server
+}

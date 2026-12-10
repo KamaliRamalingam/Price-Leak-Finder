@@ -1,0 +1,21 @@
+/**
+ * Which of the four CSV files is being uploaded to {@link PriceLeakData#importCsv}.
+ */
+enum type PriceLeakData.FileKind {
+  /**
+   * `customers.csv`: customer_id, segment, branch, rep, agreed_discount.
+   */
+  CUSTOMERS = 'customers'
+  /**
+   * `products.csv`: product_id, product_group, list_price.
+   */
+  PRODUCTS = 'products'
+  /**
+   * `campaigns.csv`: product_group, start_date, end_date, extra_discount.
+   */
+  CAMPAIGNS = 'campaigns'
+  /**
+   * `invoice_lines.csv`: line_id, date, customer_id, product_id, quantity, invoiced_price.
+   */
+  INVOICE_LINES = 'invoice_lines'
+}
