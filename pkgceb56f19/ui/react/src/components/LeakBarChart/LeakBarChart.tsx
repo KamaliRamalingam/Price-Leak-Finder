@@ -28,7 +28,7 @@ export default function LeakBarChart({ data, total, onBarClick, activeLabel, cla
       animationDuration: 500,
       animationEasing: 'cubicOut',
       textStyle: { fontFamily: c.font, fontSize: 12 },
-      grid: { left: 0, right: 132, top: 0, bottom: 0, containLabel: true },
+      grid: { left: 8, right: 132, top: 0, bottom: 0, containLabel: true },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow', shadowStyle: { color: c.border, opacity: 0.35 } },
@@ -53,7 +53,7 @@ export default function LeakBarChart({ data, total, onBarClick, activeLabel, cla
       yAxis: {
         type: 'category',
         data: rows.map((r) => r.label),
-        axisLabel: { color: c.text, fontSize: 12, margin: 8, width: 176, overflow: 'break' },
+        axisLabel: { color: c.text, fontSize: 12, margin: 8, width: 164, overflow: 'break' },
         axisLine: { show: false },
         axisTick: { show: false },
       },

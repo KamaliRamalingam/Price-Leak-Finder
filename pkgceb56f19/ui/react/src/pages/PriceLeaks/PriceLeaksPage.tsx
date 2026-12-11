@@ -31,6 +31,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { useErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { CardFooter, Insight, SectionHeading } from '@/components/Dashboard/Dashboard';
 import { monthLong } from '@/components/TrendChart/TrendChart';
+import BranchMap, { BranchTotal } from '@/components/BranchMap/BranchMap';
 import LeakBarChart from '@/components/LeakBarChart/LeakBarChart';
 import { Avatar, ProgressRing, ShareBar } from '@/components/MiniViz/MiniViz';
 import ThresholdSlider from '@/components/ThresholdSlider/ThresholdSlider';
@@ -41,9 +42,10 @@ import {
   LeakFilterOptions,
   LeakGroupTotal,
   LeakResult,
+  PricingBranch,
 } from '@/Interfaces';
 import { cn } from '@/lib/utils';
-import { analyzeLeaks, fetchFilterOptions, setCustomerStatus } from './api';
+import { analyzeLeaks, fetchBranches, fetchFilterOptions, setCustomerStatus } from './api';
 import CustomerDrillDown from './CustomerDrillDown';
 import { downloadCustomersCsv } from './exportCsv';
 import FormulaCard from './FormulaCard';
@@ -370,6 +372,7 @@ function EmptyState({ message, action }: { message: string; action?: ReactNode }
 export default function PriceLeaksPage() {
   const { reportError } = useErrorBoundary();
   const [options, setOptions] = useState<LeakFilterOptions | null>(null);
+  const [branches, setBranches] = useState<PricingBranch[]>([]);
   const [thresholdPct, setThresholdPct] = useState(DEFAULT_THRESHOLD_PCT);
   const [committedPct, setCommittedPct] = useState(DEFAULT_THRESHOLD_PCT);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -421,6 +424,20 @@ export default function PriceLeaksPage() {
         if (cancelled) return;
         reportError(err);
         setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reportError]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchBranches()
+      .then((b) => {
+        if (!cancelled) setBranches(b);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) reportError(err);
       });
     return () => {
       cancelled = true;
@@ -580,14 +597,15 @@ export default function PriceLeaksPage() {
   );
 
   /** possible leak per branch, summed from the ranked customers (unfiltered by branch while one is selected). */
-  const branchTotals = useMemo<LeakGroupTotal[]>(() => {
+  const branchTotals = useMemo<BranchTotal[]>(() => {
     const source = (criteria.branch ? mapResult : result)?.customers ?? [];
-    const acc = new Map<string, LeakGroupTotal>();
+    const acc = new Map<string, BranchTotal>();
     source.forEach((c) => {
       const key = c.branch || '(none)';
-      const t = acc.get(key) ?? { label: key, leakSek: 0, flaggedLines: 0 };
+      const t = acc.get(key) ?? { branch: key, leakSek: 0, flaggedLines: 0, customers: 0 };
       t.leakSek += c.totalLeakSek;
       t.flaggedLines += c.flaggedLines;
+      t.customers += 1;
       acc.set(key, t);
     });
     return [...acc.values()].sort((a, b) => b.leakSek - a.leakSek);
@@ -817,7 +835,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
             loading={loading}
             period={firstDay ? `${firstDay} to ${lastDay}` : ''}
             nextCase={nextCase}
-            topBranch={branchTotals[0] ? { branch: branchTotals[0].label, leakSek: branchTotals[0].leakSek } : null}
+            topBranch={branchTotals[0] ? { branch: branchTotals[0].branch, leakSek: branchTotals[0].leakSek } : null}
             onReviewNext={() => nextCase && setSelectedId(nextCase.customerId)}
             onHowItWorks={openHowItWorks}
           />
@@ -940,25 +958,32 @@ const totalLeak = result?.totalLeakSek ?? 0;
           />
 </section>
 
-        <SectionHeading icon={MapPinned} title="Where & who" hint="Click a bar to filter the whole page" />
-        <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-2">
-          <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-labelledby="branch-title">
+        <SectionHeading icon={MapPinned} title="Where & who" hint="Click a branch or bar to filter the whole page" />
+        <div className="@container">
+        <div className="grid grid-cols-1 items-stretch gap-6 @min-[1100px]:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
+          <section className="plf-card @container flex min-w-0 flex-col gap-4 p-6" aria-labelledby="branch-title">
             <div className="flex flex-col gap-1">
               <h2 id="branch-title" className="plf-section-title flex items-center gap-2">
                 <MapPinned className="size-4 text-[var(--plf-primary)]" aria-hidden />
                 Possible leak by branch
               </h2>
-              <p className="plf-caption">Possible leak by branch. Click a bar to filter; click it again to clear.</p>
+              <p className="plf-caption">Possible leak by branch. Bigger bubble = more SEK lost. Click a bubble or branch to filter; click it again to clear.</p>
             </div>
             {loading ? (
-              <Skeleton className="h-72 w-full" />
+              <Skeleton className="h-[340px] w-full" />
             ) : branchTotals.length > 0 ? (
-              <LeakBarChart data={branchTotals} total={mapTotal} onBarClick={(label) => setFilter('branch', filters.branch === label ? '' : label)} activeLabel={filters.branch} ariaLabel="Bar chart of possible leak by branch" className="h-72" />
+              <BranchMap
+                branches={branches}
+                totals={branchTotals}
+                total={mapTotal}
+                selected={filters.branch}
+                onSelect={(b) => setFilter('branch', b)}
+              />
             ) : (
               <p className="plf-caption">No possible leaks for these filters.</p>
             )}
             {branchTotals[0] && (
-              <CardFooter label={`Hotspot branch: ${branchTotals[0].label}`} value={`${formatSek(branchTotals[0].leakSek)} · ${formatPct(mapTotal > 0 ? branchTotals[0].leakSek / mapTotal : 0, 0)}`} />
+              <CardFooter label={`Hotspot branch: ${branchTotals[0].branch}`} value={`${formatSek(branchTotals[0].leakSek)} · ${formatPct(mapTotal > 0 ? branchTotals[0].leakSek / mapTotal : 0, 0)}`} />
             )}
           </section>
           <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-labelledby="segment-title">
@@ -980,6 +1005,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
               <CardFooter label={`Biggest segment: ${topSegment.label}`} value={formatPct(totalLeak > 0 ? topSegment.leakSek / totalLeak : 0, 0)} />
             )}
           </section>
+        </div>
         </div>
 
         {/* Customers: key findings, table, then rep and product-group charts */}

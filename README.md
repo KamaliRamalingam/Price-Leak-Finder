@@ -36,6 +36,10 @@ All screenshots use the synthetic sample data.
 
 ![Dashboard with hero card, monthly trend chart and KPI cards](docs/screenshots/dashboard.png)
 
+**Branch map** — possible leak per branch on a map of Sweden (bubble size = SEK), with a ranked branch list and segment bars. Clicking a bubble, branch or bar filters the whole page.
+
+![Branch map with bubbles sized by possible leak and segment bars](docs/screenshots/map.png)
+
 **Key findings and customer table** — customers ranked by possible leak, with review status per customer.
 
 ![Key findings cards and the customer table ranked by possible leak](docs/screenshots/customers.png)
