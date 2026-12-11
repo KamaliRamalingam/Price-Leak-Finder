@@ -70,7 +70,7 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onStatu
             (e.currentTarget as HTMLElement | null)?.focus();
           }}
           tabIndex={-1}
-          className="plf-root fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-[var(--plf-border)] bg-[var(--plf-card)] shadow-[var(--plf-shadow-drawer)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right sm:w-[520px]"
+          className="plf-root fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-[var(--plf-border)] bg-[var(--plf-card)] shadow-[var(--plf-shadow-drawer)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right sm:w-[760px]"
         >
           {customer && (
             <>
@@ -135,16 +135,16 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onStatu
                     <caption className="sr-only">Invoice lines that need review for {customer.customerId}</caption>
                     <thead>
               <tr className="border-b border-[var(--plf-border)]">
-                <th className="plf-th px-3 py-3">Date</th>
-                <th className="plf-th px-3 py-3">Product</th>
-                <th className="plf-th px-3 py-3 text-right">Qty</th>
-                <th className="plf-th px-3 py-3 text-right">List price</th>
-                <th className="plf-th px-3 py-3 text-right">Agreed %</th>
-                <th className="plf-th px-3 py-3 text-right">Campaign %</th>
-                <th className="plf-th px-3 py-3 text-right">Expected</th>
-                <th className="plf-th px-3 py-3 text-right">Invoiced</th>
-                <th className="plf-th px-3 py-3 text-right">Gap %</th>
-                <th className="plf-th px-3 py-3 text-right">Possible leak (SEK)</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6">Date</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6">Product</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Qty</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">List price</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Agreed %</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Campaign %</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Expected</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Invoiced</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Gap %</th>
+                <th className="plf-th px-2 py-3 first:pl-6 last:pr-6 text-right">Possible leak (SEK)</th>
               </tr>
             </thead>
                     <tbody>

@@ -133,7 +133,8 @@ type KpiDelta = { text: string; direction: 'up' | 'down' | 'flat' | 'none' };
 
 function parseDateValue(value: string | undefined): Date | null {
   if (!value) return null;
-  const [year, month, day] = value.split('-').map(Number);
+  // Accept both "2026-10-31" and ISO datetimes like "2026-10-31T00:00:00Z".
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
   if (!year || !month || !day) return null;
   return new Date(Date.UTC(year, month - 1, day));
 }

@@ -28,6 +28,26 @@ leak_sek       = max(0, expected_price − invoiced_price) × quantity
 - **CSV export** of the current filtered and sorted customer view.
 - **Upload page** for the four input files, with a one-click option to load the built-in demo data.
 
+## Screenshots
+
+All screenshots use the synthetic sample data.
+
+**Dashboard** — total possible leak, monthly trend, and KPI cards with previous-period deltas.
+
+![Dashboard with hero card, monthly trend chart and KPI cards](docs/screenshots/dashboard.png)
+
+**Key findings and customer table** — customers ranked by possible leak, with review status per customer.
+
+![Key findings cards and the customer table ranked by possible leak](docs/screenshots/customers.png)
+
+**Customer drill-down** — every flagged line with list price, agreed and campaign discounts, expected and invoiced prices, gap and SEK.
+
+![Customer drill-down drawer listing flagged invoice lines](docs/screenshots/drilldown.png)
+
+**Upload page** — the four CSV uploads with loaded row counts and one-click demo data.
+
+![Upload page with the four CSV upload cards](docs/screenshots/upload.png)
+
 ## Data format
 
 Upload four CSV files. Column names must match exactly; extra columns are ignored.
@@ -92,6 +112,7 @@ Synthetic demo data is included in `pkgceb56f19/ui/react/public/sample-data/` (4
 ```
 .
 ├── README.md
+├── docs/screenshots/             README screenshots (sample data)
 └── pkgceb56f19/                  C3 package
     ├── pkgceb56f19.c3pkg.json    Package manifest
     ├── config/                   UI service config
@@ -103,9 +124,31 @@ Synthetic demo data is included in `pkgceb56f19/ui/react/public/sample-data/` (4
         └── src/                  Pages, components, hooks, styles
 ```
 
-## Running the frontend
+## Running locally (standalone, no C3 needed)
 
-The backend runs as a C3 package, so a C3 environment is needed for the full app. The frontend can be worked on locally:
+The dashboard can run entirely in the browser: the calculation engine (CSV parsing, expected-price recomputation, leak analysis, review status) is ported to TypeScript in `pkgceb56f19/ui/react/src/local/` and the synthetic sample data loads automatically.
+
+```bash
+cd pkgceb56f19/ui/react
+npm install
+npm run dev:local
+```
+
+Then open the printed address (default http://localhost:9000/). Filters, sorting, pagination, drill-down, status changes, CSV upload and CSV export all work locally; uploaded data and review statuses persist in the browser's localStorage. Engine tests: `npm test`. Static local build: `npm run build:local` (output in `dist/`).
+
+## Running against a C3 environment
+
+The production backend runs as a C3 package. To develop the frontend against a live C3 environment, create `pkgceb56f19/ui/react/.env.local`:
+
+```
+VITE_C3_PKG=pkgceb56f19
+VITE_C3_BASE_URL=https://<your-c3-host>
+VITE_C3_ENV=<c3env cookie value>
+VITE_C3_APP=<c3app cookie value>
+VITE_C3_AUTH_TOKEN=<c3auth cookie value>
+```
+
+The cookie values come from your signed-in C3 session (browser DevTools → Application → Cookies). `.env.local` is git-ignored. Then:
 
 ```bash
 cd pkgceb56f19/ui/react

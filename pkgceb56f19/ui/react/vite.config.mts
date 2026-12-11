@@ -56,16 +56,19 @@ function createProxyConfig(target: string, fallbackToken?: string) {
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const port = parseInt(env.VITE_DEV_SERVER_PORT || '9000', 10);
-  const pkgName = env.VITE_C3_PKG;
+  // Standalone local mode: the in-browser engine serves all data, so no C3
+  // package name, proxy target or auth token is needed.
+  const localMode = env.VITE_LOCAL_MODE === 'true';
+  const pkgName = env.VITE_C3_PKG || (localMode ? 'pkgceb56f19' : undefined);
   const authAuth = env.VITE_C3_AUTH_TOKEN;
   const appUrl = `${env.VITE_C3_BASE_URL}/${env.VITE_C3_ENV}/${env.VITE_C3_APP}/`;
-  const base = command === 'serve' ? `/${env.VITE_C3_ENV}/${env.VITE_C3_APP}/uiservice/` : './';
+  const base = localMode ? '/' : command === 'serve' ? `/${env.VITE_C3_ENV}/${env.VITE_C3_APP}/uiservice/` : './';
 
   if (!pkgName) {
     throw new Error('VITE_C3_PKG is not set');
   }
 
-  if (command === 'build' && mode === 'production' && env.VITE_C3_AUTH_TOKEN) {
+  if (!localMode && command === 'build' && mode === 'production' && env.VITE_C3_AUTH_TOKEN) {
     throw new Error('❌ BUILD FAILED: VITE_C3_AUTH_TOKEN must not be set in production builds.');
   }
 
@@ -101,16 +104,18 @@ export default defineConfig(({ command, mode }) => {
       allowedHosts: true,
       port: port,
       strictPort: true,
-      proxy: {
-        "^/api": createProxyConfig(appUrl, authAuth),
-        "^/remote": createProxyConfig(appUrl, authAuth),
-        "^/thirdparty": createProxyConfig(appUrl, authAuth),
-        "^/typesys": createProxyConfig(appUrl, authAuth)
-      },
+      proxy: localMode
+        ? undefined
+        : {
+            "^/api": createProxyConfig(appUrl, authAuth),
+            "^/remote": createProxyConfig(appUrl, authAuth),
+            "^/thirdparty": createProxyConfig(appUrl, authAuth),
+            "^/typesys": createProxyConfig(appUrl, authAuth)
+          },
     },
     base: base,
     build: {
-      outDir: `../content/${pkgName}`,
+      outDir: localMode ? 'dist' : `../content/${pkgName}`,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {

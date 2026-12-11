@@ -11,7 +11,9 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "lint": "eslint --ext .js,.ts,.tsx src --quiet",
-    "lint:fix": "eslint --ext .js,.ts,.tsx --fix src --quiet"
+    "lint:fix": "eslint --ext .js,.ts,.tsx --fix src --quiet",
+    "dev:local": "VITE_LOCAL_MODE=true vite",
+    "build:local": "npm run lint && tsc -p tsconfig.build.json && VITE_LOCAL_MODE=true vite build"
   },
   "dependencies": {
     "@emotion/react": "^11.10.4",

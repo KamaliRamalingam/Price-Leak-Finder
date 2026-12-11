@@ -1,5 +1,9 @@
 var MAX_DRILL_DOWN_LINES = 1000;
 
+function round2(value) {
+  return Math.round(value * 100) / 100;
+}
+
 function thresholdOf(criteria) {
   return criteria && criteria.threshold != null ? criteria.threshold : PriceLeakAnalysis.DEFAULT_THRESHOLD;
 }
@@ -104,15 +108,24 @@ function analyze(criteria) {
   });
 
   var ids = Object.keys(byCustomer);
-    var reviewed = {};
+  var reviewed = {};
   var statusById = {};
-  if (customerIds.length > 0) {
+  if (ids.length > 0) {
     PricingCustomer.Review.fetchObjStream({ filter: Filter.intersects('id', ids), include: 'id, reviewed, status' }).each(function (r) {
       var status = r.status || (r.reviewed ? 'in_review' : 'new');
-      statusById[r.customerId] = status;
-      if (status !== 'new') reviewed[r.customerId] = true;
+      statusById[r.id] = status;
+      if (status !== 'new') {
+        reviewed[r.id] = true;
+      }
     });
   }
+
+  var rows = ids.map(function (id) {
+    return byCustomer[id];
+  });
+  rows.sort(function (a, b) {
+    return b.totalLeakSek - a.totalLeakSek;
+  });
   var reviewedCount = 0;
   var customers = PriceLeakAnalysis.CustomerRow.arrayBuilder();
   rows.forEach(function (r) {
@@ -129,8 +142,7 @@ function analyze(criteria) {
         flaggedLines: r.flaggedLines,
         totalLeakSek: Math.round(r.totalLeakSek * 100) / 100,
         avgGapPct: r.gapSum / r.flaggedLines,
-        reviewed: reviewed[row.id] === true,
-        status: statusById[row.id] || 'new',
+        reviewed: reviewed[r.customerId] === true,
         status: statusById[r.customerId] || 'new',
       })
     );
