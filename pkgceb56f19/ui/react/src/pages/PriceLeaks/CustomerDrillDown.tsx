@@ -4,7 +4,6 @@ import { X } from 'lucide-react';
 
 import { Alert, AlertAppearanceIcon, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { LeakCriteria, LeakCustomerRow, PricingInvoiceLine } from '@/Interfaces';
 import { cn } from '@/lib/utils';
@@ -16,14 +15,20 @@ interface CustomerDrillDownProps {
   customer: LeakCustomerRow | null;
   criteria: LeakCriteria;
   onClose: () => void;
-  onReviewedChange: (customerId: string, reviewed: boolean) => void;
+  onStatusChange: (customerId: string, status: string) => Promise<void>;
 }
 
-const TH = 'plf-th px-2 py-2 align-bottom first:pl-6 last:pr-6 [&:last-child]:whitespace-nowrap';
 const TD = 'h-12 border-t border-[var(--plf-border)] px-2 align-middle first:pl-6 last:pr-6';
 
 /** 480px right-side drawer with one customer's invoice lines that need review. */
-export default function CustomerDrillDown({ customer, criteria, onClose, onReviewedChange }: CustomerDrillDownProps) {
+const STATUS_OPTIONS = [
+  { value: 'new', label: 'New' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'recovered', label: 'Recovered' },
+  { value: 'accepted', label: 'Accepted' },
+];
+
+export default function CustomerDrillDown({ customer, criteria, onClose, onStatusChange }: CustomerDrillDownProps) {
   const { reportError } = useErrorBoundary();
   const [lines, setLines] = useState<PricingInvoiceLine[]>([]);
   const [loading, setLoading] = useState(false);
@@ -91,14 +96,14 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onRevie
                 </div>
                 <dl className="grid grid-cols-3 gap-4">
                   <div className="flex flex-col gap-1">
-                    <dt className="plf-label">Total SEK lost</dt>
-                    <dd className="text-[20px] font-semibold leading-7 text-[var(--plf-primary)]">
+                    <dt className="plf-label">Total Possible leak</dt>
+                    <dd className="text-base font-semibold leading-7 text-[var(--plf-primary)]">
                       {formatSek(customer.totalLeakSek)}
                     </dd>
                   </div>
                   <div className="flex flex-col gap-1">
                     <dt className="plf-label">Lines to review</dt>
-                    <dd className="text-[20px] font-semibold leading-7">{formatCount(customer.flaggedLines)}</dd>
+                    <dd className="text-base font-semibold leading-7">{formatCount(customer.flaggedLines)}</dd>
                   </div>
                   <div className="flex flex-col gap-1">
                     <dt className="plf-label">Average gap</dt>
@@ -128,28 +133,20 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onRevie
                 ) : (
                   <table className="plf-body mt-4 w-full border-collapse">
                     <caption className="sr-only">Invoice lines that need review for {customer.customerId}</caption>
-                    <thead className="sticky top-0 z-10 bg-[var(--plf-card)] shadow-[inset_0_-1px_0_var(--plf-border)]">
-                      <tr>
-                        <th scope="col" className={cn(TH, 'text-left')}>
-                          Date
-                        </th>
-                        <th scope="col" className={cn(TH, 'text-left')}>
-                          Product
-                        </th>
-                        <th scope="col" className={cn(TH, 'text-right')}>
-                          Quantity
-                        </th>
-                        <th scope="col" className={cn(TH, 'text-right')}>
-                          Expected price
-                        </th>
-                        <th scope="col" className={cn(TH, 'text-right')}>
-                          Invoiced price
-                        </th>
-                        <th scope="col" className={cn(TH, 'text-right')}>
-                          Gap %
-                        </th>
-                      </tr>
-                    </thead>
+                    <thead>
+              <tr className="border-b border-[var(--plf-border)]">
+                <th className="plf-th px-3 py-3">Date</th>
+                <th className="plf-th px-3 py-3">Product</th>
+                <th className="plf-th px-3 py-3 text-right">Qty</th>
+                <th className="plf-th px-3 py-3 text-right">List price</th>
+                <th className="plf-th px-3 py-3 text-right">Agreed %</th>
+                <th className="plf-th px-3 py-3 text-right">Campaign %</th>
+                <th className="plf-th px-3 py-3 text-right">Expected</th>
+                <th className="plf-th px-3 py-3 text-right">Invoiced</th>
+                <th className="plf-th px-3 py-3 text-right">Gap %</th>
+                <th className="plf-th px-3 py-3 text-right">Possible leak (SEK)</th>
+              </tr>
+            </thead>
                     <tbody>
                       {loading &&
                         Array.from({ length: 8 }, (_, i) => (
@@ -163,25 +160,22 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onRevie
                         ))}
                       {!loading &&
                         lines.map((l) => (
-                          <tr key={l.id} className="hover:bg-[var(--plf-row-hover)]">
-                            <td className={cn(TD, 'whitespace-nowrap')}>{formatDay(l.invoiceDate)}</td>
-                            <td className={TD}>
-                              <span className="block whitespace-nowrap">{l.product?.id}</span>
-                              <span className="plf-caption block">{l.productGroup}</span>
-                            </td>
-                            <td className={cn(TD, 'text-right')}>{formatCount(l.quantity)}</td>
-                            <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatAmount(l.expectedPrice)}</td>
-                            <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatAmount(l.invoicedPrice)}</td>
-                            <td
-                              className={cn(TD, 'whitespace-nowrap text-right font-semibold text-[var(--plf-danger)]')}
-                            >
-                              {formatPct(l.gapPct)}
-                            </td>
-                          </tr>
+                          <tr key={l.id} className="border-b border-[var(--plf-border)] last:border-0">
+                    <td className={TD}>{formatDay(l.invoiceDate)}</td>
+                    <td className={TD}><span className="block font-medium">{l.product?.id}</span><span className="plf-caption block">{l.productGroup}</span></td>
+                    <td className={cn(TD, 'text-right')}>{formatCount(l.quantity)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatAmount(l.listPrice)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatPct(l.agreedDiscount, 1)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right')}>{l.extraDiscount > 0 ? formatPct(l.extraDiscount, 1) : '—'}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatAmount(l.expectedPrice)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right')}>{formatAmount(l.invoicedPrice)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right font-semibold text-[var(--plf-danger)]')}>{formatPct(l.gapPct)}</td>
+                    <td className={cn(TD, 'whitespace-nowrap text-right font-medium')}>{formatSek(l.leakSek)}</td>
+                  </tr>
                         ))}
                       {!loading && lines.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="plf-caption px-6 py-8 text-center">
+                          <td colSpan={10} className="plf-caption px-6 py-8 text-center">
                             No lines above the threshold - lower the threshold or clear filters
                           </td>
                         </tr>
@@ -193,12 +187,14 @@ export default function CustomerDrillDown({ customer, criteria, onClose, onRevie
 
               {/* Footer */}
               <div className="flex items-center justify-between gap-4 border-t border-[var(--plf-border)] px-6 py-4">
-                <Checkbox
-                  size="md"
-                  label="Mark as reviewed"
-                  checked={customer.reviewed === true}
-                  onCheckedChange={(c) => onReviewedChange(customer.customerId, c === true)}
-                />
+                <label className="flex items-center gap-2">
+            <span className="plf-field-label">Status</span>
+            <select className="plf-select" value={customer.status ?? 'new'} onChange={(e) => void onStatusChange(customer.customerId, e.target.value)} aria-label={`Status for customer ${customer.customerId}`}>
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
                 <Button variant="outline" appearance="secondary" onClick={onClose}>
                   Close
                 </Button>

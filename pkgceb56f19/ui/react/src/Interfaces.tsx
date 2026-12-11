@@ -32,6 +32,7 @@ export interface LeakCustomerRow {
   totalLeakSek: number;
   avgGapPct: number;
   reviewed?: boolean;
+  status?: string;
 }
 
 /** PriceLeakAnalysis.GroupTotal */

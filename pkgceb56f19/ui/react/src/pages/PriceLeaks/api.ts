@@ -33,6 +33,11 @@ export function setCustomerReviewed(customerId: string, reviewed: boolean): Prom
   return c3Call('PricingCustomer', 'markReviewed', { id: customerId }, [reviewed]);
 }
 
+/** Sets a customer's review status (new, in_review, recovered or accepted). */
+export async function setCustomerStatus(customerId: string, status: string): Promise<void> {
+  await c3Call('PricingCustomer', 'setStatus', { id: customerId }, [status]);
+}
+
 /** Uploads one CSV file; the backend recomputes expected prices afterwards. */
 export function importCsv(kind: LeakFileKind, csvText: string, append: boolean): Promise<LeakImportResult> {
   return c3Call('PriceLeakData', 'importCsv', null, [kind, csvText, append]);

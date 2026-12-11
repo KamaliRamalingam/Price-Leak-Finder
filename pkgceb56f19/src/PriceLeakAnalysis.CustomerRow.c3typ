@@ -46,4 +46,7 @@ type PriceLeakAnalysis.CustomerRow {
    * True when the controller has marked the customer as reviewed ({@link PricingCustomer.Review#reviewed}).
    */
   reviewed: boolean
+
+  /** Review status: new, in_review, recovered or accepted. */
+  status: string
 }

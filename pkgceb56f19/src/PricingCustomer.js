@@ -1,10 +1,16 @@
 function markReviewed(reviewed) {
-  var review = PricingCustomer.Review.make({
+  return this.setStatus(reviewed === true ? 'in_review' : 'new');
+}
+
+function setStatus(status) {
+  var valid = ['new', 'in_review', 'recovered', 'accepted'];
+  var normalized = valid.indexOf(status) >= 0 ? status : 'new';
+  PricingCustomer.Review.make({
     id: this.id,
-    customer: PricingCustomer.make({ id: this.id }),
-    reviewed: reviewed === true,
-    reviewedBy: User.myUser().id,
-  });
-  review.upsert();
+    customer: this,
+    reviewed: normalized !== 'new',
+    status: normalized,
+    reviewedBy: User.myUser().id
+  }).upsert();
   return PricingCustomer.Review.forId(this.id);
 }

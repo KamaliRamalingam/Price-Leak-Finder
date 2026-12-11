@@ -104,22 +104,15 @@ function analyze(criteria) {
   });
 
   var ids = Object.keys(byCustomer);
-  var reviewed = {};
-  if (ids.length > 0) {
-    PricingCustomer.Review.fetchObjStream({
-      filter: Filter.intersects('id', ids).and().eq('reviewed', true),
-      include: 'id',
-    }).each(function (r) {
-      reviewed[r.id] = true;
+    var reviewed = {};
+  var statusById = {};
+  if (customerIds.length > 0) {
+    PricingCustomer.Review.fetchObjStream({ filter: Filter.intersects('id', ids), include: 'id, reviewed, status' }).each(function (r) {
+      var status = r.status || (r.reviewed ? 'in_review' : 'new');
+      statusById[r.customerId] = status;
+      if (status !== 'new') reviewed[r.customerId] = true;
     });
   }
-
-  var rows = ids.map(function (id) {
-    return byCustomer[id];
-  });
-  rows.sort(function (a, b) {
-    return b.totalLeakSek - a.totalLeakSek;
-  });
   var reviewedCount = 0;
   var customers = PriceLeakAnalysis.CustomerRow.arrayBuilder();
   rows.forEach(function (r) {
@@ -136,7 +129,9 @@ function analyze(criteria) {
         flaggedLines: r.flaggedLines,
         totalLeakSek: Math.round(r.totalLeakSek * 100) / 100,
         avgGapPct: r.gapSum / r.flaggedLines,
-        reviewed: reviewed[r.customerId] === true,
+        reviewed: reviewed[row.id] === true,
+        status: statusById[row.id] || 'new',
+        status: statusById[r.customerId] || 'new',
       })
     );
   });

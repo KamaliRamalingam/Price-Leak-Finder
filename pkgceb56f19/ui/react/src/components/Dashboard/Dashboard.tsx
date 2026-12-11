@@ -30,9 +30,9 @@ export function SectionHeading({
 export function CardFooter({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="plf-card-footer mt-auto">
-      <span className="text-[13px] text-[var(--plf-text-muted)]">{label}</span>
+      <span className="text-xs text-[var(--plf-text-muted)]">{label}</span>
       <span className="plf-card-footer__leader" aria-hidden />
-      <span className="text-[18px] font-semibold leading-6 text-[var(--plf-text)]">{value}</span>
+      <span className="text-base font-semibold leading-6 text-[var(--plf-text)]">{value}</span>
     </div>
   );
 }
@@ -53,13 +53,13 @@ export function InsightPanel({ insights }: { insights: Insight[] }) {
         />
         <h2
           id="insight-title"
-          className="flex h-8 flex-1 items-center justify-center bg-[var(--plf-insight-accent)] text-[15px] font-bold tracking-[0.12em] text-[var(--plf-insight-accent-fg)]"
+          className="flex h-8 flex-1 items-center justify-center bg-[var(--plf-insight-accent)] text-sm font-bold tracking-[0.12em] text-[var(--plf-insight-accent-fg)]"
         >
           INSIGHT
         </h2>
       </div>
       {insights.length === 0 ? (
-        <p className="text-[13px] opacity-80">No possible leaks for these filters.</p>
+        <p className="text-xs opacity-80">No possible leaks for these filters.</p>
       ) : (
         <ul className="relative flex flex-col gap-4 pl-2">
           <span className="absolute bottom-4 left-[23px] top-4 w-px bg-[var(--plf-border)]" aria-hidden />
@@ -68,7 +68,7 @@ export function InsightPanel({ insights }: { insights: Insight[] }) {
               <span className="z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--plf-border)] bg-[var(--plf-insight-bg)] text-[var(--plf-insight-accent)]">
                 <ins.icon className="size-4" aria-hidden />
               </span>
-              <p className="pt-1 text-[13px] leading-5">{ins.text}</p>
+              <p className="pt-1 text-xs leading-5">{ins.text}</p>
             </li>
           ))}
         </ul>

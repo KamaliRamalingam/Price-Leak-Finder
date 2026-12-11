@@ -39,7 +39,7 @@ export function ProgressRing({ value, size = 48, label }: ProgressRingProps) {
         y="50%"
         dominantBaseline="central"
         textAnchor="middle"
-        className="fill-[var(--plf-text)] text-[11px] font-semibold"
+        className="fill-[var(--plf-text)] text-xs font-semibold"
       >
         {Math.round(v * 100)}%
       </text>

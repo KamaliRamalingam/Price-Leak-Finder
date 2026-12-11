@@ -34,4 +34,11 @@ entity type PricingCustomer {
    * {@link PricingCustomer.Review}. The review survives re-uploads of `customers.csv`.
    */
   markReviewed: member function(reviewed: boolean): PricingCustomer.Review js-server
+
+  /**
+   * Sets the review status (new, in_review, recovered or accepted) and keeps
+   * the reviewed flag in sync. Marks live on PricingCustomer.Review, so they
+   * survive a customer re-upload.
+   */
+  setStatus: member function(status: string): PricingCustomer.Review js-server
 }

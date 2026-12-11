@@ -15,6 +15,7 @@ import {
   UserRound,
   MapPinned,
   Percent,
+  PiggyBank,
   PieChart,
   RotateCcw,
   SearchX,
@@ -23,7 +24,6 @@ import {
 
 import { Alert, AlertAppearanceIcon, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { InputSearch } from '@/components/ui/input-search';
@@ -43,7 +43,7 @@ import {
   LeakResult,
 } from '@/Interfaces';
 import { cn } from '@/lib/utils';
-import { analyzeLeaks, fetchFilterOptions, setCustomerReviewed } from './api';
+import { analyzeLeaks, fetchFilterOptions, setCustomerStatus } from './api';
 import CustomerDrillDown from './CustomerDrillDown';
 import { downloadCustomersCsv } from './exportCsv';
 import FormulaCard from './FormulaCard';
@@ -54,7 +54,7 @@ import { formatCount, formatDay, formatPct, formatSek } from './format';
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 const DEFAULT_THRESHOLD_PCT = 2;
 const ALL = '__all__';
-const EMPTY_MESSAGE = 'No lines above the threshold - lower the threshold or clear filters';
+const EMPTY_MESSAGE = 'No leaks match these filters';
 
 interface Filters {
   rep: string;
@@ -77,7 +77,7 @@ const EMPTY_FILTERS: Filters = {
 };
 
 type SortKey =
-  'rank' | 'customerId' | 'segment' | 'branch' | 'rep' | 'flaggedLines' | 'totalLeakSek' | 'avgGapPct' | 'reviewed';
+  'rank' | 'customerId' | 'segment' | 'branch' | 'rep' | 'flaggedLines' | 'totalLeakSek' | 'avgGapPct' | 'reviewed' | 'status';
 interface Sort {
   key: SortKey;
   dir: 'asc' | 'desc';
@@ -148,6 +148,12 @@ function addDays(date: Date, days: number): Date {
   return next;
 }
 
+function minusMonths(date: Date, months: number): Date {
+  const next = new Date(date);
+  next.setUTCMonth(next.getUTCMonth() - months);
+  return next;
+}
+
 function monthStart(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
@@ -204,6 +210,18 @@ function kpiDelta(current: number | undefined, previous: number | undefined): Kp
 }
 
 type KpiTone = 'primary' | 'warning' | 'neutral' | 'danger';
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'All statuses' },
+  { value: 'new', label: 'New' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'recovered', label: 'Recovered' },
+  { value: 'accepted', label: 'Accepted' },
+];
+
+function statusOf(row: { status?: string }): string {
+  return row.status ?? 'new';
+}
 
 interface KpiCardProps {
   icon: LucideIcon;
@@ -327,6 +345,7 @@ function SortHeader({ label, sortKey, sort, onSort, align = 'left', className }:
 
 function compareRows(a: RankedRow, b: RankedRow, key: SortKey): number {
   if (key === 'rank') return a.rank - b.rank;
+  if (key === 'status') return statusOf(a.row).localeCompare(statusOf(b.row));
   if (key === 'reviewed') return Number(a.row.reviewed === true) - Number(b.row.reviewed === true);
   const av = a.row[key];
   const bv = b.row[key];
@@ -359,9 +378,12 @@ export default function PriceLeaksPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [sort, setSort] = useState<Sort>({ key: 'rank', dir: 'asc' });
-  const [hideReviewed, setHideReviewed] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [customDates, setCustomDates] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [reviewSavingId, setReviewSavingId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   /** Same analysis without the branch filter, so the map keeps showing every branch while one is selected. */
   const [mapResult, setMapResult] = useState<LeakResult | null>(null);
   const requestSeq = useRef(0);
@@ -463,39 +485,55 @@ export default function PriceLeaksPage() {
     setFilters((f) => ({ ...f, [key]: value }));
   }, []);
 
+    const firstDay = formatDay(options?.firstDate);
+  const lastDay = formatDay(options?.lastDate);
+  const datePresets = useMemo(() => {
+    const last = parseDateValue(lastDay);
+    if (!last) return [];
+    return [
+      { id: 'ytd', label: 'YTD', start: formatDateValue(new Date(Date.UTC(last.getUTCFullYear(), 0, 1))), end: lastDay },
+      { id: 'last3', label: 'Last 3 months', start: formatDateValue(minusMonths(last, 3)), end: lastDay },
+      { id: 'last1', label: 'Last month', start: formatDateValue(addMonths(last, -1)), end: formatDateValue(addDays(monthStart(last), -1)) },
+      { id: 'custom', label: 'Custom', start: '', end: '' },
+    ];
+  }, [lastDay]);
+  const activeDatePreset = customDates ? 'custom' : (datePresets.find((p) => p.id !== 'custom' && p.start === filters.startDay && p.end === filters.endDay)?.id ?? (filters.startDay || filters.endDay ? 'custom' : ''));
+  const applyDatePreset = (id: string) => {
+    if (id === 'custom') { setCustomDates(true); return; }
+    const preset = datePresets.find((p) => p.id === id);
+    if (!preset) return;
+    setCustomDates(false);
+    setFilters((prev) => ({ ...prev, startDay: preset.start, endDay: preset.end }));
+    setPage(1);
+  };
+  const clearDates = () => { setCustomDates(false); setFilters((prev) => ({ ...prev, startDay: '', endDay: '' })); setPage(1); };
+
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS);
     setThresholdPct(DEFAULT_THRESHOLD_PCT);
     setCommittedPct(DEFAULT_THRESHOLD_PCT);
+    setStatusFilter('');
+    setCustomDates(false);
   };
 
-  const handleReviewedChange = useCallback(
-    async (customerId: string, reviewed: boolean) => {
-      const apply = (value: boolean) =>
-        setResult((r) => {
-          if (!r) return r;
-          const customers = (r.customers ?? []).map((c) =>
-            c.customerId === customerId ? { ...c, reviewed: value } : c
-          );
-          return {
-            ...r,
-            customers,
-            reviewedCustomerCount: customers.filter((c) => c.reviewed).length,
-          };
-        });
-      apply(reviewed);
-      try {
-        await setCustomerReviewed(customerId, reviewed);
-      } catch (err) {
-        apply(!reviewed);
-        reportError(err);
-        setError(`Could not save the review status for ${customerId}: ${err instanceof Error ? err.message : err}`);
-      }
-    },
-    [reportError]
-  );
+  const handleStatusChange = useCallback(async (customerId: string, status: string) => {
+    setReviewSavingId(customerId);
+    setReviewError(null);
+    try {
+      await setCustomerStatus(customerId, status);
+      setResult((prev) => {
+        if (!prev) return prev;
+        const customers = prev.customers.map((c) => (c.customerId === customerId ? { ...c, status, reviewed: status !== 'new' } : c));
+        return { ...prev, customers, reviewedCustomerCount: customers.filter((c) => statusOf(c) !== 'new').length };
+      });
+    } catch {
+      setReviewError('Could not save the status. Please try again.');
+    } finally {
+      setReviewSavingId(null);
+    }
+  }, []);
 
-  const onSort = (key: SortKey) => {
+    const onSort = (key: SortKey) => {
     setSort((s) =>
       s.key === key
         ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' }
@@ -510,7 +548,7 @@ export default function PriceLeaksPage() {
     setPage(1);
   };
 
-  /** Rank = position by SEK lost (the backend's order); it stays with the customer when the table is re-sorted. */
+  /** Rank = position by possible leak (the backend's order); it stays with the customer when the table is re-sorted. */
   const rows = useMemo<RankedRow[]>(() => {
     const query = search.trim().toLowerCase();
     const ranked = (result?.customers ?? []).map((row, i) => ({
@@ -518,11 +556,11 @@ export default function PriceLeaksPage() {
       row,
     }));
     const filtered = ranked.filter(
-      ({ row }) => (!hideReviewed || !row.reviewed) && (!query || row.customerId.toLowerCase().includes(query))
+      ({ row }) => (statusFilter === '' || statusOf(row) === statusFilter) && (!query || row.customerId.toLowerCase().includes(query))
     );
     const dir = sort.dir === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => dir * compareRows(a, b, sort.key) || a.rank - b.rank);
-  }, [result, hideReviewed, search, sort]);
+  }, [result, statusFilter, search, sort]);
 
   const maxLeak = useMemo(() => Math.max(0, ...(result?.customers ?? []).map((c) => c.totalLeakSek)), [result]);
 
@@ -540,7 +578,7 @@ export default function PriceLeaksPage() {
     [result, selectedId]
   );
 
-  /** SEK lost per branch, summed from the ranked customers (unfiltered by branch while one is selected). */
+  /** possible leak per branch, summed from the ranked customers (unfiltered by branch while one is selected). */
   const branchTotals = useMemo<LeakGroupTotal[]>(() => {
     const source = (criteria.branch ? mapResult : result)?.customers ?? [];
     const acc = new Map<string, LeakGroupTotal>();
@@ -609,6 +647,8 @@ export default function PriceLeaksPage() {
   const linesShareFraction = result && result.linesInScope > 0 ? result.flaggedLineCount / result.linesInScope : 0;
   const reviewedCount = result?.reviewedCustomerCount ?? 0;
   const reviewedFraction = result && result.affectedCustomerCount > 0 ? reviewedCount / result.affectedCustomerCount : 0;
+  const recoveredCustomers = (result?.customers ?? []).filter((c) => statusOf(c) === 'recovered');
+  const recoveredSek = recoveredCustomers.reduce((sum, c) => sum + c.totalLeakSek, 0);
   const currentMetrics = kpiMetrics(deltaResults.current);
   const previousMetrics = kpiMetrics(deltaResults.previous);
   const leakDelta = kpiDelta(currentMetrics?.leakPct, previousMetrics?.leakPct);
@@ -686,8 +726,6 @@ export default function PriceLeaksPage() {
   const initialLoad = loading && result == null;
   const noData = options != null && options.invoiceLineCount === 0;
   const threshold = committedPct / 100;
-  const firstDay = formatDay(options?.firstDate);
-  const lastDay = formatDay(options?.lastDate);
 const totalLeak = result?.totalLeakSek ?? 0;
   const noLeaks = !loading && result != null && (result.customers?.length ?? 0) === 0;
   const rangeStart = rows.length === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -742,36 +780,28 @@ const totalLeak = result?.totalLeakSek ?? 0;
             value={filters.productGroup}
             onChange={(v) => setFilter('productGroup', v)}
           />
-          <fieldset className="flex min-w-0 flex-col gap-1">
-            <legend className="plf-field-label mb-1">Date range</legend>
-            <div className="flex items-center gap-2">
-              <Input
-                id="filter-from"
-                aria-label="From date"
-                type="date"
-                size="sm"
-                className="w-[136px]"
-                value={filters.startDay}
-                min={firstDay || undefined}
-                max={filters.endDay || lastDay || undefined}
-                onChange={(e) => setFilter('startDay', e.target.value)}
-              />
-              <span className="plf-caption" aria-hidden>
-                –
-              </span>
-              <Input
-                id="filter-to"
-                aria-label="To date"
-                type="date"
-                size="sm"
-                className="w-[136px]"
-                value={filters.endDay}
-                min={filters.startDay || firstDay || undefined}
-                max={lastDay || undefined}
-                onChange={(e) => setFilter('endDay', e.target.value)}
-              />
+          <div className="flex flex-col gap-1">
+              <span className="plf-field-label">Invoice date</span>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date range presets">
+                {datePresets.map((preset) => (
+                  <Button key={preset.id} variant={activeDatePreset === preset.id ? 'solid' : 'outline'} size="sm" onClick={() => applyDatePreset(preset.id)} aria-pressed={activeDatePreset === preset.id}>
+                    {preset.label}
+                  </Button>
+                ))}
+                {(filters.startDay || filters.endDay) && (
+                  <>
+                    <span className="plf-caption">{filters.startDay || firstDay} – {filters.endDay || lastDay}</span>
+                    <Button variant="ghost" size="sm" onClick={clearDates}>Clear</Button>
+                  </>
+                )}
+              </div>
+              {customDates && (
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1 text-sm text-[var(--plf-text-muted)]">From<Input type="date" size="sm" className="w-[136px]" value={filters.startDay} min={firstDay} max={filters.endDay || lastDay} onChange={(e) => setFilter('startDay', e.target.value)} id="filter-from" aria-label="From date" /></label>
+                  <label className="flex items-center gap-1 text-sm text-[var(--plf-text-muted)]">To<Input type="date" size="sm" className="w-[136px]" value={filters.endDay} min={filters.startDay || firstDay} max={lastDay} onChange={(e) => setFilter('endDay', e.target.value)} id="filter-to" aria-label="To date" /></label>
+                </div>
+              )}
             </div>
-          </fieldset>
           <Button variant="ghost" appearance="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={resetFilters}>
             Reset
           </Button>
@@ -825,11 +855,11 @@ const totalLeak = result?.totalLeakSek ?? 0;
           title="Leak highlights"
           hint="Totals for the current threshold and filters"
         />
-        <section aria-label="Leak highlights" className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-4">
+        <section aria-label="Leak highlights" className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-5">
           <KpiCard
             icon={Coins}
-            label="Leak as % of invoiced value"
-            value={initialLoad ? null : formatPct(leakPctFraction, 1)}
+            label="Possible leak as % of invoiced value"
+            value={loading ? null : formatPct(leakPctFraction, 1)}
             detail={`of ${formatSek(result?.totalInvoicedSek ?? 0)} invoiced value checked`}
             delta={leakDelta}
             visual={
@@ -845,7 +875,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
           <KpiCard
             icon={ListChecks}
             label="Lines to review"
-            value={initialLoad ? null : formatCount(result?.flaggedLineCount)}
+            value={loading ? null : formatCount(result?.flaggedLineCount)}
             detail={`${formatPct(linesShareFraction, 1)} of ${formatCount(result?.linesInScope)} lines checked`}
             delta={linesDelta}
             visual={
@@ -861,15 +891,15 @@ const totalLeak = result?.totalLeakSek ?? 0;
           <KpiCard
             icon={Users}
             label="Customers affected"
-            value={initialLoad ? null : `${formatCount(result?.affectedCustomerCount)} of ${formatCount(customersInScope)}`}
-            detail={`${formatCount(reviewedCount)} marked as reviewed`}
+            value={loading ? null : `${formatCount(result?.affectedCustomerCount)} of ${formatCount(customersInScope)}`}
+            detail={`${formatCount(reviewedCount)} with a status set`}
             delta={customersDelta}
-            aside={result ? <ProgressRing value={reviewedFraction} label="of affected customers reviewed" /> : undefined}
+            aside={result ? <ProgressRing value={reviewedFraction} label="of affected customers with a status" /> : undefined}
           />
           <KpiCard
             icon={Percent}
             label="Average gap on flagged lines"
-            value={initialLoad ? null : avgGapFlagged == null ? '-' : (avgGapFlagged * 100).toFixed(1)}
+            value={loading ? null : avgGapFlagged == null ? '-' : (avgGapFlagged * 100).toFixed(1)}
             unit={avgGapFlagged == null ? undefined : '%'}
             detail={`Below the expected price · threshold ${formatPct(threshold)}`}
             delta={gapDelta}
@@ -891,7 +921,23 @@ const totalLeak = result?.totalLeakSek ?? 0;
               </div>
             }
           />
-        </section>
+                  <KpiCard
+            icon={PiggyBank}
+            label="SEK recovered"
+            value={loading ? null : formatSek(recoveredSek)}
+            detail={`${formatCount(recoveredCustomers.length)} customers recovered`}
+            delta={{ text: '— vs previous period', direction: 'none' }}
+            visual={
+              <ShareBar
+                segments={[
+                  { label: 'Recovered', value: totalLeak > 0 ? recoveredSek / totalLeak : 0, fillClass: 'fill-[var(--plf-primary)]' },
+                  { label: 'Still open', value: totalLeak > 0 ? Math.max(1 - recoveredSek / totalLeak, 0) : 1, fillClass: 'fill-[var(--plf-track)]' },
+                ]}
+                caption="Share of possible leak recovered"
+              />
+            }
+          />
+</section>
 
         <SectionHeading icon={MapPinned} title="Where & who" hint="Click a bar to filter the whole page" />
         <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-2">
@@ -899,14 +945,14 @@ const totalLeak = result?.totalLeakSek ?? 0;
             <div className="flex flex-col gap-1">
               <h2 id="branch-title" className="plf-section-title flex items-center gap-2">
                 <MapPinned className="size-4 text-[var(--plf-primary)]" aria-hidden />
-                Leak by branch
+                Possible leak by branch
               </h2>
               <p className="plf-caption">Possible leak by branch. Click a bar to filter; click it again to clear.</p>
             </div>
-            {initialLoad ? (
+            {loading ? (
               <Skeleton className="h-72 w-full" />
             ) : branchTotals.length > 0 ? (
-              <LeakBarChart data={branchTotals} total={mapTotal} onBarClick={(label) => setFilter('branch', filters.branch === label ? '' : label)} activeLabel={filters.branch} ariaLabel="Bar chart of leak by branch" className="h-72" />
+              <LeakBarChart data={branchTotals} total={mapTotal} onBarClick={(label) => setFilter('branch', filters.branch === label ? '' : label)} activeLabel={filters.branch} ariaLabel="Bar chart of possible leak by branch" className="h-72" />
             ) : (
               <p className="plf-caption">No possible leaks for these filters.</p>
             )}
@@ -918,14 +964,14 @@ const totalLeak = result?.totalLeakSek ?? 0;
             <div className="flex flex-col gap-1">
               <h2 id="segment-title" className="plf-section-title flex items-center gap-2">
                 <PieChart className="size-4 text-[var(--plf-primary)]" aria-hidden />
-                Leak by segment
+                Possible leak by segment
               </h2>
               <p className="plf-caption">Possible leak by customer segment. Click a bar to filter; click it again to clear.</p>
             </div>
-            {initialLoad ? (
+            {loading ? (
               <Skeleton className="h-72 w-full" />
             ) : segmentTotals.length > 0 ? (
-              <LeakBarChart data={segmentTotals} total={totalLeak} onBarClick={(label) => setFilter('segment', filters.segment === label ? '' : label)} activeLabel={filters.segment} ariaLabel="Bar chart of leak by segment" className="h-72" />
+              <LeakBarChart data={segmentTotals} total={totalLeak} onBarClick={(label) => setFilter('segment', filters.segment === label ? '' : label)} activeLabel={filters.segment} ariaLabel="Bar chart of possible leak by segment" className="h-72" />
             ) : (
               <p className="plf-caption">No possible leaks for these filters.</p>
             )}
@@ -939,7 +985,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
         <SectionHeading
           icon={Users}
           title="Customers to review"
-          hint="Ranked by SEK lost · click a customer for the lines"
+          hint="Ranked by possible leak · click a customer for the lines"
         />
         <div className="space-y-6">
           <section aria-label="Key findings">
@@ -972,17 +1018,17 @@ const totalLeak = result?.totalLeakSek ?? 0;
                   <h2 id="customers-title" className="plf-section-title">
                     Customers
                   </h2>
-                  <p className="plf-caption">Ranked by SEK lost. Click a customer to see the lines that need review.</p>
+                  <p className="plf-caption">Ranked by possible leak. Click a customer to see the lines that need review.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
-                  <Checkbox
-                    label="Hide reviewed"
-                    checked={hideReviewed}
-                    onCheckedChange={(c) => {
-                      setHideReviewed(c === true);
-                      setPage(1);
-                    }}
-                  />
+                  <label className="flex items-center gap-2">
+                    <span className="plf-field-label">Status</span>
+                    <select className="plf-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} aria-label="Filter by status">
+                      {STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
                   <InputSearch
                     size="sm"
                     className="w-44"
@@ -1028,19 +1074,24 @@ const totalLeak = result?.totalLeakSek ?? 0;
                 />
               ) : (
                 <>
-                  <div className="overflow-x-auto @min-[760px]:overflow-visible">
-                    <table className="w-full min-w-[760px] table-fixed border-collapse">
-                      <caption className="sr-only">Customers ranked by SEK lost</caption>
+                  {reviewError && (
+            <p role="alert" className="mb-3 rounded-lg border px-3 py-2 text-sm" style={{ color: 'var(--plf-danger)', borderColor: 'var(--plf-danger)' }}>
+              {reviewError}
+            </p>
+          )}
+          <div className="overflow-x-auto @min-[760px]:overflow-visible">
+                    <table className="w-full min-w-[1120px] table-fixed border-collapse">
+                      <caption className="sr-only">Customers ranked by possible leak</caption>
                       <colgroup>
                         <col className="w-12" />
                         <col className="w-[96px]" />
                         <col />
                         <col className="w-[11%]" />
-                        <col className="w-[13%]" />
-                        <col className="w-[104px]" />
+                        <col className="w-[176px]" />
+                        <col className="w-[80px]" />
                         <col className="w-[112px] @min-[1000px]:w-[168px]" />
                         <col className="w-[96px]" />
-                        <col className="w-[88px]" />
+                        <col className="w-[132px]" />
                       </colgroup>
                       <thead>
                         <tr>
@@ -1057,7 +1108,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
                             align="right"
                           />
                           <SortHeader
-                            label="SEK lost"
+                            label="Possible leak (SEK)"
                             sortKey="totalLeakSek"
                             sort={sort}
                             onSort={onSort}
@@ -1070,7 +1121,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
                             onSort={onSort}
                             align="right"
                           />
-                          <SortHeader label="Reviewed" sortKey="reviewed" sort={sort} onSort={onSort} align="center" />
+                          <SortHeader label="Status" sortKey="status" sort={sort} onSort={onSort} align="center" />
                         </tr>
                       </thead>
                       <tbody className={cn(loading && !initialLoad && 'opacity-60 transition-opacity')}>
@@ -1108,16 +1159,16 @@ const totalLeak = result?.totalLeakSek ?? 0;
                                 </button>
                                 {c.reviewed && <span className="sr-only"> (reviewed)</span>}
                               </td>
-                              <td className={cn(TD, 'truncate')} title={c.segment}>
+                              <td className={cn(TD, 'whitespace-nowrap')} title={c.segment}>
                                 {c.segment}
                               </td>
-                              <td className={cn(TD, 'truncate')} title={c.branch}>
+                              <td className={cn(TD, 'whitespace-nowrap')} title={c.branch}>
                                 {c.branch}
                               </td>
                               <td className={TD} title={c.rep}>
                                 <span className="flex min-w-0 items-center gap-2">
                                   <Avatar name={c.rep} />
-                                  <span className="truncate">{c.rep}</span>
+                                  <span className="whitespace-nowrap">{c.rep}</span>
                                 </span>
                               </td>
                               <td className={cn(TD, 'text-right')}>{formatCount(c.flaggedLines)}</td>
@@ -1139,15 +1190,13 @@ const totalLeak = result?.totalLeakSek ?? 0;
                                 <GapBadge gap={c.avgGapPct} />
                               </td>
                               {/* The checkbox cell does not open the drawer. */}
-                              <td className={TD} onClick={(e) => e.stopPropagation()}>
-                                <div className="flex justify-center">
-                                  <Checkbox
-                                    aria-label={`Mark ${c.customerId} as reviewed`}
-                                    checked={c.reviewed === true}
-                                    onCheckedChange={(v) => handleReviewedChange(c.customerId, v === true)}
-                                  />
-                                </div>
-                              </td>
+                              <td className="px-3 py-3">
+                        <select className="plf-select" value={statusOf(c)} onChange={(e) => void handleStatusChange(c.customerId, e.target.value)} onClick={(e) => e.stopPropagation()} disabled={reviewSavingId === c.customerId} aria-label={`Status for customer ${c.customerId}`}>
+                          {STATUS_OPTIONS.filter((option) => option.value !== '').map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      </td>
                             </tr>
                           ))}
                         {!initialLoad && pageRows.length === 0 && (
@@ -1157,7 +1206,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
                                 message={
                                   search.trim()
                                     ? `No affected customer matches "${search.trim()}".`
-                                    : 'All affected customers are marked as reviewed.'
+                                    : 'No leaks match these filters'
                                 }
                               />
                             </td>
@@ -1202,22 +1251,22 @@ const totalLeak = result?.totalLeakSek ?? 0;
 
             <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-2">
               <ChartCard
-                title="SEK lost by rep"
+                title="Possible leak by rep"
                 caption="Possible leak for the customers each rep handles"
                 kind="rep"
                 data={result?.byRep ?? []}
                 total={totalLeak}
-                loading={initialLoad}
-                ariaLabel="Bar chart of SEK lost by rep"
+                loading={loading}
+                ariaLabel="Bar chart of Possible leak by rep"
               />
               <ChartCard
-                title="SEK lost by product group"
+                title="Possible leak by product group"
                 caption="Possible leak per product group"
                 kind="product group"
                 data={result?.byProductGroup ?? []}
                 total={totalLeak}
-                loading={initialLoad}
-                ariaLabel="Bar chart of SEK lost by product group"
+                loading={loading}
+                ariaLabel="Bar chart of Possible leak by product group"
               />
             </div>
         </div>
@@ -1229,7 +1278,7 @@ const totalLeak = result?.totalLeakSek ?? 0;
         customer={selectedCustomer}
         criteria={criteria}
         onClose={() => setSelectedId(null)}
-        onReviewedChange={handleReviewedChange}
+        onStatusChange={handleStatusChange}
       />
     </div>
   );

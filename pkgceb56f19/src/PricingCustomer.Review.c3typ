@@ -14,6 +14,12 @@ entity type PricingCustomer.Review {
   reviewed: boolean
 
   /**
+   * Review status: new, in_review, recovered or accepted. Kept in sync with
+   * reviewed (true whenever the status is not new) so older marks keep working.
+   */
+  status: string
+
+  /**
    * Id of the user who last changed the review status.
    */
   reviewedBy: string

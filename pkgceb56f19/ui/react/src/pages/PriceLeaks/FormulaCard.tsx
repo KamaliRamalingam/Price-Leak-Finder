@@ -51,7 +51,7 @@ export default function FormulaCard({ threshold }: FormulaCardProps) {
           {rows.map((r) => (
             <div key={r.term} className="contents">
               <dt className="font-semibold">{r.term}</dt>
-              <dd className={cn(r.mono && 'font-mono text-[13px]')}>{r.mono ? `= ${r.formula}` : r.formula}</dd>
+              <dd className={cn(r.mono && 'font-mono text-xs')}>{r.mono ? `= ${r.formula}` : r.formula}</dd>
             </div>
           ))}
         </dl>

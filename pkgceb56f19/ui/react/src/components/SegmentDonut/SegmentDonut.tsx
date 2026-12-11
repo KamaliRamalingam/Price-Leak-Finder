@@ -74,7 +74,7 @@ export default function SegmentDonut({ data, total, ariaLabel }: SegmentDonutPro
       <EChart option={option} ariaLabel={ariaLabel} className="h-48" />
       <ul className="flex flex-col gap-2">
         {rows.map((r, i) => (
-          <li key={r.label} className="flex items-center gap-2 text-[13px]">
+          <li key={r.label} className="flex items-center gap-2 text-xs">
             <span className={`plf-dot ${DOT_CLASSES[i % DOT_CLASSES.length]}`} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
             <span className="font-medium">{formatSek(r.leakSek)}</span>

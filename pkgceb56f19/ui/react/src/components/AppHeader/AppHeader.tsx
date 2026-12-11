@@ -27,10 +27,10 @@ export default function AppHeader() {
             <SearchCheck className="size-7" />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-[26px] font-bold leading-9 tracking-[-0.01em] text-[var(--plf-title)] md:text-[32px] md:leading-10">
+            <p className="text-2xl font-bold leading-9 tracking-[-0.01em] text-[var(--plf-title)] md:text-2xl md:leading-10">
               <span className="text-[var(--plf-brand-accent)]">B2B</span> Price-Leak Finder
             </p>
-            <p className="plf-caption text-[13px] leading-5">
+            <p className="plf-caption text-xs leading-5">
               Which customers pay below their agreed terms?
               {info?.dataAsOf ? ` · Data up to ${info.dataAsOf}` : ''}
             </p>
@@ -40,7 +40,7 @@ export default function AppHeader() {
         {/* Status + theme */}
         <div className="flex shrink-0 items-center gap-4">
           {info?.thresholdPct != null && (
-            <span className="plf-pill h-7 px-3 text-[13px]" aria-live="polite">
+            <span className="plf-pill h-7 px-3 text-xs" aria-live="polite">
               <SlidersHorizontal className="size-3.5" aria-hidden />
               Threshold: {info.thresholdPct.toFixed(1)}%
             </span>
@@ -67,7 +67,7 @@ export default function AppHeader() {
             title={item.tooltip}
             className={({ isActive }) =>
               cn(
-                'plf-focus relative inline-flex h-12 shrink-0 items-center gap-2 rounded-t-[var(--plf-radius-sm)] px-4 text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors',
+                'plf-focus relative inline-flex h-12 shrink-0 items-center gap-2 rounded-t-[var(--plf-radius-sm)] px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors',
                 'after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:content-[""]',
                 isActive
                   ? 'text-[var(--plf-primary)] after:bg-[var(--plf-primary)]'

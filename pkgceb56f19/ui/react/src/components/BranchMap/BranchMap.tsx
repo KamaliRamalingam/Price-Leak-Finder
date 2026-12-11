@@ -113,7 +113,7 @@ export default function BranchMap({ branches, totals, total, selected, onSelect 
                   <span className="flex items-center gap-2">
                     <span
                       className={cn(
-                        'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                        'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                         i === 0
                           ? 'bg-[var(--plf-primary)] text-[var(--plf-on-primary)]'
                           : 'bg-[var(--plf-primary-soft)] text-[var(--plf-primary)]'

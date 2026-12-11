@@ -87,7 +87,7 @@ function ResultMessage({ status }: { status: Status }) {
         <AlertAppearanceIcon appearance={warn ? 'warning' : 'success'} />
         <AlertContent>
           <AlertTitle>
-            Loaded {formatCount(r.rowsLoaded)} of {formatCount(r.rowsRead)} rows
+            {formatCount(r.rowsLoaded)} rows loaded, {formatCount(r.rowsRejected)} rows rejected
           </AlertTitle>
           <AlertDescription>
             {r.rowsRejected > 0 && <span className="block">{formatCount(r.rowsRejected)} rows were skipped.</span>}
@@ -195,7 +195,7 @@ export default function UploadPage() {
   return (
     <div className="flex flex-col gap-6 p-6 lg:p-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-c3-bold-heading-h3 text-[var(--c3-style-basic-fg-primary)]">Upload data</h1>
+        <h1 className="plf-page-title">Upload data</h1>
         <p className="max-w-[760px] text-c3-regular-body-p2 text-[var(--c3-style-basic-fg-secondary)]">
           Upload the four CSV files in any order. After each upload the expected price of every invoice line is
           recalculated. Dates are YYYY-MM-DD; discounts can be fractions (0.20) or percentages (20). Comma- and
@@ -214,7 +214,7 @@ export default function UploadPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <Button variant="solid" appearance="accent" onClick={loadDemoFiles} disabled={demoBusy}>
-            {demoBusy ? 'Loading demo files…' : 'Load all four demo files (replaces current data)'}
+            {demoBusy ? 'Processing…' : 'Load all four demo files (replaces current data)'}
           </Button>
           {FILES.map((f) => (
             <a

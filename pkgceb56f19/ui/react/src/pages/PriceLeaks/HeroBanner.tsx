@@ -25,7 +25,7 @@ function Chip({ icon, label, value }: { icon: ReactNode; label: string; value: s
     <div className="plf-glass flex min-w-0 items-center gap-2 rounded-full px-4 py-2">
       <span className="shrink-0 text-[var(--plf-hero-muted)]">{icon}</span>
       <span className="text-[12px] leading-4 text-[var(--plf-hero-muted)]">{label}</span>
-      <span className="truncate text-[13px] font-semibold leading-4">{value}</span>
+      <span className="truncate text-xs font-semibold leading-4">{value}</span>
     </div>
   );
 }
@@ -61,8 +61,8 @@ export default function HeroBanner({
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <h1 className="text-[32px] font-semibold leading-10 tracking-[-0.02em]">
-              {formatSek(total)} <span className="font-normal text-[var(--plf-hero-muted)]">in possible leaks</span>
+            <h1 className="text-2xl font-semibold leading-10 tracking-[-0.02em]">
+              {formatSek(total)} <span className="font-normal text-[var(--plf-hero-muted)]">possible leak</span>
             </h1>
             <p className="max-w-[560px] text-[14px] leading-5 text-[var(--plf-hero-muted)]">
               {formatCount(result?.flaggedLineCount)} invoice lines across {formatCount(result?.affectedCustomerCount)}{' '}
@@ -125,7 +125,7 @@ export default function HeroBanner({
 
       <div className="plf-glass flex min-w-0 flex-col gap-2 rounded-[var(--plf-radius)] p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-semibold">Possible leak per month</span>
+          <span className="text-xs font-semibold">Possible leak per month</span>
           {peak && (
             <span className="text-[12px] text-[var(--plf-hero-muted)]">
               peak {monthLong(peak.label)} · {formatSek(peak.leakSek)}
