@@ -29,12 +29,10 @@ import { Input } from '@/components/ui/input';
 import { InputSearch } from '@/components/ui/input-search';
 import { Pagination } from '@/components/ui/pagination';
 import { useErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
-import BranchMap, { BranchTotal } from '@/components/BranchMap/BranchMap';
-import { CardFooter, Insight, InsightPanel, SectionHeading } from '@/components/Dashboard/Dashboard';
+import { CardFooter, Insight, SectionHeading } from '@/components/Dashboard/Dashboard';
 import { monthLong } from '@/components/TrendChart/TrendChart';
 import LeakBarChart from '@/components/LeakBarChart/LeakBarChart';
 import { Avatar, ProgressRing, ShareBar } from '@/components/MiniViz/MiniViz';
-import SegmentDonut from '@/components/SegmentDonut/SegmentDonut';
 import ThresholdSlider from '@/components/ThresholdSlider/ThresholdSlider';
 import { usePublishTopBar } from '@/contexts/TopBarContext';
 import {
@@ -43,10 +41,9 @@ import {
   LeakFilterOptions,
   LeakGroupTotal,
   LeakResult,
-  PricingBranch,
 } from '@/Interfaces';
 import { cn } from '@/lib/utils';
-import { analyzeLeaks, fetchBranches, fetchFilterOptions, setCustomerReviewed } from './api';
+import { analyzeLeaks, fetchFilterOptions, setCustomerReviewed } from './api';
 import CustomerDrillDown from './CustomerDrillDown';
 import { downloadCustomersCsv } from './exportCsv';
 import FormulaCard from './FormulaCard';
@@ -132,47 +129,102 @@ function FilterSelect({ id, label, values, value, onChange }: FilterSelectProps)
   );
 }
 
+type KpiDelta = { text: string; direction: 'up' | 'down' | 'flat' | 'none' };
+
+function parseDateValue(value: string | undefined): Date | null {
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function formatDateValue(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+function monthStart(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+}
+
+function addMonths(date: Date, months: number): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+}
+
+function deltaPeriods(criteria: LeakCriteria, filters: Filters, options: LeakFilterOptions | null): { current: LeakCriteria; previous: LeakCriteria } | null {
+  const first = parseDateValue(options?.firstDate);
+  const last = parseDateValue(options?.lastDate);
+  if (!first || !last) return null;
+  let currentStart: Date;
+  let currentEnd: Date;
+  let previousStart: Date;
+  let previousEnd: Date;
+  if (filters.startDay || filters.endDay) {
+    currentStart = parseDateValue(filters.startDay) ?? first;
+    currentEnd = parseDateValue(filters.endDay) ?? last;
+    const lengthDays = Math.round((currentEnd.getTime() - currentStart.getTime()) / 86400000) + 1;
+    if (lengthDays <= 0) return null;
+    previousEnd = addDays(currentStart, -1);
+    previousStart = addDays(previousEnd, -(lengthDays - 1));
+  } else {
+    currentStart = monthStart(last);
+    currentEnd = last;
+    previousStart = addMonths(last, -1);
+    previousEnd = addDays(currentStart, -1);
+  }
+  return {
+    current: { ...criteria, startDate: formatDateValue(currentStart), endDate: formatDateValue(currentEnd) },
+    previous: { ...criteria, startDate: formatDateValue(previousStart), endDate: formatDateValue(previousEnd) },
+  };
+}
+
+function kpiMetrics(result: LeakResult | null) {
+  if (!result || result.linesInScope <= 0) return null;
+  const flaggedLines = result.customers.reduce((sum, customer) => sum + customer.flaggedLines, 0);
+  const avgGap = flaggedLines > 0 ? result.customers.reduce((sum, customer) => sum + customer.avgGapPct * customer.flaggedLines, 0) / flaggedLines : 0;
+  return {
+    leakPct: result.totalInvoicedSek > 0 ? result.totalLeakSek / result.totalInvoicedSek : 0,
+    flaggedLines: result.flaggedLineCount,
+    affectedCustomers: result.affectedCustomerCount,
+    avgGap,
+  };
+}
+
+function kpiDelta(current: number | undefined, previous: number | undefined): KpiDelta {
+  if (current === undefined || previous === undefined || previous === 0) return { text: '— vs previous period', direction: 'none' };
+  const change = ((current - previous) / previous) * 100;
+  const rounded = Math.round(Math.abs(change));
+  if (rounded === 0) return { text: '— 0% vs previous period', direction: 'flat' };
+  return { text: `${change > 0 ? '▲' : '▼'} ${rounded}% vs previous period`, direction: change > 0 ? 'up' : 'down' };
+}
+
+type KpiTone = 'primary' | 'warning' | 'neutral' | 'danger';
+
 interface KpiCardProps {
   icon: LucideIcon;
   label: string;
   value: string | null;
-  /** Small unit after the value, e.g. "SEK" or "%". */
   unit?: string;
   detail: string;
   primary?: boolean;
-  /** Pale fill + coloured left edge, like status cards. */
-  tone?: 'primary' | 'warning' | 'danger' | 'neutral';
-  /** Small visual under the value (share bar, legend, ...). */
+  tone?: KpiTone;
   visual?: ReactNode;
-  /** Visual shown to the right of the value (e.g. a progress ring). */
   aside?: ReactNode;
+  delta?: KpiDelta;
 }
 
-const TONE_CLASSES: Record<NonNullable<KpiCardProps['tone']>, string> = {
-  primary: 'bg-[var(--plf-tone-primary-bg)] border-l-[var(--plf-tone-primary-edge)]',
-  warning: 'bg-[var(--plf-tone-warning-bg)] border-l-[var(--plf-tone-warning-edge)]',
-  danger: 'bg-[var(--plf-tone-danger-bg)] border-l-[var(--plf-tone-danger-edge)]',
-  neutral: 'bg-[var(--plf-tone-neutral-bg)] border-l-[var(--plf-tone-neutral-edge)]',
-};
-
-function KpiCard({ icon: Icon, label, value, unit, detail, primary, tone = 'neutral', visual, aside }: KpiCardProps) {
+function KpiCard({ icon: Icon, label, value, unit, detail, visual, aside, delta }: KpiCardProps) {
+  const deltaColor = delta?.direction === 'down' ? 'var(--plf-success, #2e7d32)' : delta?.direction === 'up' ? 'var(--plf-danger, #b42318)' : 'var(--plf-text-muted)';
   return (
-    <div
-      className={cn(
-        'plf-card flex flex-col gap-4 border-l-4 p-6 transition-shadow hover:shadow-[0_4px_16px_rgb(36_38_31/0.08)]',
-        TONE_CLASSES[tone]
-      )}
-    >
+    <section className="plf-card flex min-h-[156px] flex-col gap-3 p-4">
       <div className="flex items-center gap-2">
-        <span
-          className={cn(
-            'inline-flex size-8 items-center justify-center rounded-[var(--plf-radius-sm)]',
-            primary
-              ? 'bg-[var(--plf-primary)] text-[var(--plf-on-primary)]'
-              : 'bg-[var(--plf-primary-soft)] text-[var(--plf-primary)]'
-          )}
-        >
-          <Icon className="size-4" aria-hidden />
+        <span className="flex size-8 items-center justify-center rounded-md bg-[var(--plf-primary-tint)] text-[var(--plf-primary)]">
+          <Icon className="size-5" strokeWidth={2} aria-hidden />
         </span>
         <span className="plf-label">{label}</span>
       </div>
@@ -180,7 +232,7 @@ function KpiCard({ icon: Icon, label, value, unit, detail, primary, tone = 'neut
         {value == null ? (
           <Skeleton className="h-10 w-40" />
         ) : (
-          <span className={cn('plf-kpi-value truncate', primary && 'text-[var(--plf-primary)]')}>
+          <span className="plf-kpi-value text-[var(--plf-text)]">
             {value}
             {unit && <span className="ml-1 text-[16px] font-semibold opacity-80">{unit}</span>}
           </span>
@@ -190,16 +242,20 @@ function KpiCard({ icon: Icon, label, value, unit, detail, primary, tone = 'neut
       <div className="mt-auto flex flex-col gap-2">
         {value != null && visual}
         <span className="plf-caption">{detail}</span>
+        {delta && (
+          <span className="text-xs font-medium" style={{ color: deltaColor }}>
+            {delta.text}
+          </span>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
 
 interface ChartCardProps {
   title: string;
   caption: string;
-  /** e.g. "rep" -> footer "Top rep: <name> ..... <SEK>". */
-  kind: string;
+  kind: 'rep' | 'product group';
   data: LeakGroupTotal[];
   total: number;
   loading: boolean;
@@ -207,30 +263,22 @@ interface ChartCardProps {
 }
 
 function ChartCard({ title, caption, kind, data, total, loading, ariaLabel }: ChartCardProps) {
-  const top = [...data].sort((a, b) => b.leakSek - a.leakSek)[0];
+  const top = data[0];
   return (
-    <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-label={title}>
+    <section className="plf-card flex min-w-0 flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
         <h2 className="plf-section-title">{title}</h2>
-        {loading ? <Skeleton className="h-4 w-64" /> : <p className="plf-caption">{caption}</p>}
+        <p className="plf-caption">{caption}</p>
       </div>
       {loading ? (
-        <div className="flex h-60 flex-col justify-around" aria-hidden>
-          {['w-11/12', 'w-3/4', 'w-2/3', 'w-1/2', 'w-2/5', 'w-1/3', 'w-1/4'].map((w) => (
-            <div key={w} className="flex items-center gap-2">
-              <Skeleton className="h-3 w-20 shrink-0" />
-              <Skeleton className={cn('h-3', w)} />
-            </div>
-          ))}
-        </div>
+        <Skeleton className="h-72 w-full" />
       ) : data.length > 0 ? (
-        <LeakBarChart data={data} total={total} ariaLabel={ariaLabel} />
-      ) : null}
-      {!loading && top && (
-        <CardFooter
-          label={`Top ${kind}: ${top.label}`}
-          value={`${formatSek(top.leakSek)} · ${formatPct(total > 0 ? top.leakSek / total : 0, 0)}`}
-        />
+        <LeakBarChart data={data} total={total} ariaLabel={ariaLabel} className="h-72" />
+      ) : (
+        <p className="plf-caption">No possible leaks for these filters.</p>
+      )}
+      {top && (
+        <CardFooter label={`${kind === 'rep' ? 'Top rep' : 'Top product group'}: ${top.label}`} value={`${formatSek(top.leakSek)} · ${formatPct(total > 0 ? top.leakSek / total : 0, 0)}`} />
       )}
     </section>
   );
@@ -314,7 +362,6 @@ export default function PriceLeaksPage() {
   const [hideReviewed, setHideReviewed] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [branches, setBranches] = useState<PricingBranch[]>([]);
   /** Same analysis without the branch filter, so the map keeps showing every branch while one is selected. */
   const [mapResult, setMapResult] = useState<LeakResult | null>(null);
   const requestSeq = useRef(0);
@@ -392,21 +439,7 @@ export default function PriceLeaksPage() {
     };
   }, [criteria, reportError]);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchBranches()
-      .then((b) => {
-        if (!cancelled) setBranches(b);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) reportError(err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [reportError]);
-
-  useEffect(() => {
+    useEffect(() => {
     if (!criteria.branch) {
       setMapResult(null);
       return undefined;
@@ -508,15 +541,14 @@ export default function PriceLeaksPage() {
   );
 
   /** SEK lost per branch, summed from the ranked customers (unfiltered by branch while one is selected). */
-  const branchTotals = useMemo<BranchTotal[]>(() => {
+  const branchTotals = useMemo<LeakGroupTotal[]>(() => {
     const source = (criteria.branch ? mapResult : result)?.customers ?? [];
-    const acc = new Map<string, BranchTotal>();
+    const acc = new Map<string, LeakGroupTotal>();
     source.forEach((c) => {
       const key = c.branch || '(none)';
-      const t = acc.get(key) ?? { branch: key, leakSek: 0, flaggedLines: 0, customers: 0 };
+      const t = acc.get(key) ?? { label: key, leakSek: 0, flaggedLines: 0 };
       t.leakSek += c.totalLeakSek;
       t.flaggedLines += c.flaggedLines;
-      t.customers += 1;
       acc.set(key, t);
     });
     return [...acc.values()].sort((a, b) => b.leakSek - a.leakSek);
@@ -545,19 +577,46 @@ export default function PriceLeaksPage() {
     };
   }, [result]);
 
-  const top5Share = useMemo(() => {
-    const list = result?.customers ?? [];
-    const total = result?.totalLeakSek ?? 0;
-    const top5 = list.slice(0, 5).reduce((s, c) => s + c.totalLeakSek, 0);
-    return { top5, rest: Math.max(0, total - top5), share: total > 0 ? top5 / total : 0 };
-  }, [result]);
-
   const topSegment = useMemo(
     () => [...segmentTotals].sort((a, b) => b.leakSek - a.leakSek)[0] ?? null,
     [segmentTotals]
   );
 
   /** Short plain-language findings for the INSIGHT panel (derived from the analysis result only). */
+  const [deltaResults, setDeltaResults] = useState<{ current: LeakResult | null; previous: LeakResult | null }>({ current: null, previous: null });
+
+  useEffect(() => {
+    const periods = deltaPeriods(criteria, filters, options);
+    if (!periods) {
+      setDeltaResults({ current: null, previous: null });
+      return;
+    }
+    let cancelled = false;
+    Promise.all([analyzeLeaks(periods.current), analyzeLeaks(periods.previous)])
+      .then(([current, previous]) => {
+        if (!cancelled) setDeltaResults({ current, previous });
+      })
+      .catch(() => {
+        if (!cancelled) setDeltaResults({ current: null, previous: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [criteria, filters, options]);
+
+    const leakPctFraction = result && result.totalInvoicedSek > 0 ? result.totalLeakSek / result.totalInvoicedSek : 0;
+  const customersInScope = result?.customersInScope && result.customersInScope > 0 ? result.customersInScope : (options?.customerCount ?? result?.affectedCustomerCount ?? 0);
+  const linesShareFraction = result && result.linesInScope > 0 ? result.flaggedLineCount / result.linesInScope : 0;
+  const reviewedCount = result?.reviewedCustomerCount ?? 0;
+  const reviewedFraction = result && result.affectedCustomerCount > 0 ? reviewedCount / result.affectedCustomerCount : 0;
+  const currentMetrics = kpiMetrics(deltaResults.current);
+  const previousMetrics = kpiMetrics(deltaResults.previous);
+  const leakDelta = kpiDelta(currentMetrics?.leakPct, previousMetrics?.leakPct);
+  const linesDelta = kpiDelta(currentMetrics?.flaggedLines, previousMetrics?.flaggedLines);
+  const customersDelta = kpiDelta(currentMetrics?.affectedCustomers, previousMetrics?.affectedCustomers);
+  const gapDelta = kpiDelta(currentMetrics?.avgGap, previousMetrics?.avgGap);
+  const keyFindingLabels = ['Biggest customer', 'Peak month', 'Biggest product group', 'Most lines to review'];
+
   const insights = useMemo<Insight[]>(() => {
     if (!result || (result.customers?.length ?? 0) === 0) return [];
     const total = result.totalLeakSek;
@@ -629,7 +688,7 @@ export default function PriceLeaksPage() {
   const threshold = committedPct / 100;
   const firstDay = formatDay(options?.firstDate);
   const lastDay = formatDay(options?.lastDate);
-  const totalLeak = result?.totalLeakSek ?? 0;
+const totalLeak = result?.totalLeakSek ?? 0;
   const noLeaks = !loading && result != null && (result.customers?.length ?? 0) === 0;
   const rangeStart = rows.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, rows.length);
@@ -727,20 +786,11 @@ export default function PriceLeaksPage() {
             loading={loading}
             period={firstDay ? `${firstDay} to ${lastDay}` : ''}
             nextCase={nextCase}
-            topBranch={branchTotals[0] ?? null}
+            topBranch={branchTotals[0] ? { branch: branchTotals[0].label, leakSek: branchTotals[0].leakSek } : null}
             onReviewNext={() => nextCase && setSelectedId(nextCase.customerId)}
             onHowItWorks={openHowItWorks}
           />
-          <p className="plf-caption px-2">
-            <span className="font-mono">expected_price = list_price × (1 − agreed_discount − extra_discount)</span>
-            {options && (
-              <>
-                {' '}
-                · {formatCount(options.customerCount)} customers · {formatCount(options.invoiceLineCount)} invoice lines
-                loaded
-              </>
-            )}
-          </p>
+          <p className="plf-caption px-2">{options && <>{formatCount(options.customerCount)} customers · {formatCount(options.invoiceLineCount)} invoice lines loaded</>}</p>
         </div>
 
         {noData && (
@@ -775,76 +825,54 @@ export default function PriceLeaksPage() {
           title="Leak highlights"
           hint="Totals for the current threshold and filters"
         />
-        <section aria-label="Leak highlights" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Leak highlights" className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-4">
           <KpiCard
-            primary
-            tone="primary"
             icon={Coins}
-            label="Possible leak (SEK)"
-            value={initialLoad ? null : formatCount(totalLeak)}
-            unit="SEK"
-            detail={`Top 5 customers = ${formatPct(top5Share.share, 0)} of the total`}
+            label="Leak as % of invoiced value"
+            value={initialLoad ? null : formatPct(leakPctFraction, 1)}
+            detail={`of ${formatSek(result?.totalInvoicedSek ?? 0)} invoiced value checked`}
+            delta={leakDelta}
             visual={
               <ShareBar
                 segments={[
-                  { value: top5Share.top5, fillClass: 'fill-[var(--plf-primary)]', label: 'Top 5 customers' },
-                  { value: top5Share.rest, fillClass: 'fill-[var(--plf-primary-tint)]', label: 'Other customers' },
+                  { label: 'Leak share', value: leakPctFraction, fillClass: 'fill-[var(--plf-primary)]' },
+                  { label: 'Rest of invoiced value', value: Math.max(1 - leakPctFraction, 0), fillClass: 'fill-[var(--plf-track)]' },
                 ]}
+                caption="Share of invoiced value"
               />
             }
           />
           <KpiCard
-            tone="warning"
             icon={ListChecks}
-            label="Lines that need review"
+            label="Lines to review"
             value={initialLoad ? null : formatCount(result?.flaggedLineCount)}
-            detail={
-              result
-                ? `${formatPct(result.linesInScope > 0 ? result.flaggedLineCount / result.linesInScope : 0)} of ${formatCount(
-                    result.linesInScope
-                  )} invoice lines checked`
-                : ' '
-            }
+            detail={`${formatPct(linesShareFraction, 1)} of ${formatCount(result?.linesInScope)} lines checked`}
+            delta={linesDelta}
             visual={
-              result && (
-                <ShareBar
-                  segments={[
-                    { value: result.flaggedLineCount, fillClass: 'fill-[var(--plf-primary)]', label: 'Need review' },
-                    {
-                      value: Math.max(0, result.linesInScope - result.flaggedLineCount),
-                      fillClass: 'fill-[var(--plf-track)]',
-                      label: 'Within terms',
-                    },
-                  ]}
-                />
-              )
+              <ShareBar
+                segments={[
+                  { label: 'Lines to review', value: linesShareFraction, fillClass: 'fill-[var(--plf-primary)]' },
+                  { label: 'Other checked lines', value: Math.max(1 - linesShareFraction, 0), fillClass: 'fill-[var(--plf-track)]' },
+                ]}
+                caption="Share of checked lines"
+              />
             }
           />
           <KpiCard
             icon={Users}
             label="Customers affected"
-            value={initialLoad ? null : formatCount(result?.affectedCustomerCount)}
-            detail={result ? `${formatCount(result.reviewedCustomerCount ?? 0)} marked as reviewed` : ' '}
-            aside={
-              result && (
-                <ProgressRing
-                  value={
-                    result.affectedCustomerCount > 0
-                      ? (result.reviewedCustomerCount ?? 0) / result.affectedCustomerCount
-                      : 0
-                  }
-                  label="Share of affected customers marked as reviewed"
-                />
-              )
-            }
+            value={initialLoad ? null : `${formatCount(result?.affectedCustomerCount)} of ${formatCount(customersInScope)}`}
+            detail={`${formatCount(reviewedCount)} marked as reviewed`}
+            delta={customersDelta}
+            aside={result ? <ProgressRing value={reviewedFraction} label="of affected customers reviewed" /> : undefined}
           />
           <KpiCard
-            tone="danger"
             icon={Percent}
             label="Average gap on flagged lines"
-            value={initialLoad ? null : avgGapFlagged == null ? '–' : (avgGapFlagged * 100).toFixed(1)}
+            value={initialLoad ? null : avgGapFlagged == null ? '-' : (avgGapFlagged * 100).toFixed(1)}
             unit={avgGapFlagged == null ? undefined : '%'}
             detail={`Below the expected price · threshold ${formatPct(threshold)}`}
+            delta={gapDelta}
             visual={
               <div className="flex flex-col gap-2">
                 <ShareBar
@@ -853,99 +881,90 @@ export default function PriceLeaksPage() {
                     { value: severityMix.medium, fillClass: 'fill-[var(--plf-sev-medium-fg)]', label: 'Medium (4-8%)' },
                     { value: severityMix.low, fillClass: 'fill-[var(--plf-sev-low-fg)]', label: 'Low (under 4%)' },
                   ]}
+                  caption="Severity mix"
                 />
                 <span className="plf-caption flex flex-wrap gap-x-4 gap-y-1">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="plf-dot bg-[var(--plf-sev-high-fg)]" aria-hidden />
-                    {severityMix.high} high
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="plf-dot bg-[var(--plf-sev-medium-fg)]" aria-hidden />
-                    {severityMix.medium} medium
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="plf-dot bg-[var(--plf-sev-low-fg)]" aria-hidden />
-                    {severityMix.low} low
-                  </span>
+                  <span className="inline-flex items-center gap-1"><span className="plf-dot bg-[var(--plf-sev-high-fg)]" aria-hidden />{severityMix.high} high</span>
+                  <span className="inline-flex items-center gap-1"><span className="plf-dot bg-[var(--plf-sev-medium-fg)]" aria-hidden />{severityMix.medium} medium</span>
+                  <span className="inline-flex items-center gap-1"><span className="plf-dot bg-[var(--plf-sev-low-fg)]" aria-hidden />{severityMix.low} low</span>
                 </span>
               </div>
             }
           />
         </section>
 
-        {/* Where and who: branch map + segment donut */}
-        <SectionHeading icon={MapPinned} title="Where & who" hint="Click a branch to filter the whole page" />
-        <div className="@container">
-          <div className="grid grid-cols-1 items-stretch gap-6 @min-[1100px]:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-            <section className="plf-card @container flex min-w-0 flex-col gap-4 p-6" aria-labelledby="map-title">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                  <h2 id="map-title" className="plf-section-title flex items-center gap-2">
-                    <MapPinned className="size-4 text-[var(--plf-primary)]" aria-hidden />
-                    Where the money is lost
-                  </h2>
-                  <p className="plf-caption">Possible leak by branch. Bigger bubble = more SEK lost.</p>
-                </div>
-                {filters.branch && (
-                  <button
-                    type="button"
-                    onClick={() => setFilter('branch', '')}
-                    className="plf-pill plf-focus hover:underline"
-                  >
-                    Showing {filters.branch} · clear
-                  </button>
-                )}
-              </div>
-              <BranchMap
-                branches={branches}
-                totals={branchTotals}
-                total={mapTotal}
-                selected={filters.branch}
-                onSelect={(b) => setFilter('branch', b)}
-              />
-              {branchTotals[0] && (
-                <CardFooter
-                  label={`Hotspot branch: ${branchTotals[0].branch}`}
-                  value={`${formatSek(branchTotals[0].leakSek)} · ${formatPct(
-                    mapTotal > 0 ? branchTotals[0].leakSek / mapTotal : 0,
-                    0
-                  )}`}
-                />
-              )}
-            </section>
-            <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-labelledby="segment-title">
-              <div className="flex flex-col gap-1">
-                <h2 id="segment-title" className="plf-section-title flex items-center gap-2">
-                  <PieChart className="size-4 text-[var(--plf-primary)]" aria-hidden />
-                  Who it comes from
-                </h2>
-                <p className="plf-caption">Possible leak by customer segment.</p>
-              </div>
-              {initialLoad ? (
-                <Skeleton className="mx-auto size-44 rounded-full" />
-              ) : segmentTotals.length > 0 ? (
-                <SegmentDonut data={segmentTotals} total={totalLeak} ariaLabel="Donut chart of SEK lost by segment" />
-              ) : (
-                <p className="plf-caption">No possible leaks for these filters.</p>
-              )}
-              {topSegment && (
-                <CardFooter
-                  label={`Biggest segment: ${topSegment.label}`}
-                  value={formatPct(totalLeak > 0 ? topSegment.leakSek / totalLeak : 0, 0)}
-                />
-              )}
-            </section>
-          </div>
+        <SectionHeading icon={MapPinned} title="Where & who" hint="Click a bar to filter the whole page" />
+        <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-2">
+          <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-labelledby="branch-title">
+            <div className="flex flex-col gap-1">
+              <h2 id="branch-title" className="plf-section-title flex items-center gap-2">
+                <MapPinned className="size-4 text-[var(--plf-primary)]" aria-hidden />
+                Leak by branch
+              </h2>
+              <p className="plf-caption">Possible leak by branch. Click a bar to filter; click it again to clear.</p>
+            </div>
+            {initialLoad ? (
+              <Skeleton className="h-72 w-full" />
+            ) : branchTotals.length > 0 ? (
+              <LeakBarChart data={branchTotals} total={mapTotal} onBarClick={(label) => setFilter('branch', filters.branch === label ? '' : label)} activeLabel={filters.branch} ariaLabel="Bar chart of leak by branch" className="h-72" />
+            ) : (
+              <p className="plf-caption">No possible leaks for these filters.</p>
+            )}
+            {branchTotals[0] && (
+              <CardFooter label={`Hotspot branch: ${branchTotals[0].label}`} value={`${formatSek(branchTotals[0].leakSek)} · ${formatPct(mapTotal > 0 ? branchTotals[0].leakSek / mapTotal : 0, 0)}`} />
+            )}
+          </section>
+          <section className="plf-card flex min-w-0 flex-col gap-4 p-6" aria-labelledby="segment-title">
+            <div className="flex flex-col gap-1">
+              <h2 id="segment-title" className="plf-section-title flex items-center gap-2">
+                <PieChart className="size-4 text-[var(--plf-primary)]" aria-hidden />
+                Leak by segment
+              </h2>
+              <p className="plf-caption">Possible leak by customer segment. Click a bar to filter; click it again to clear.</p>
+            </div>
+            {initialLoad ? (
+              <Skeleton className="h-72 w-full" />
+            ) : segmentTotals.length > 0 ? (
+              <LeakBarChart data={segmentTotals} total={totalLeak} onBarClick={(label) => setFilter('segment', filters.segment === label ? '' : label)} activeLabel={filters.segment} ariaLabel="Bar chart of leak by segment" className="h-72" />
+            ) : (
+              <p className="plf-caption">No possible leaks for these filters.</p>
+            )}
+            {topSegment && (
+              <CardFooter label={`Biggest segment: ${topSegment.label}`} value={formatPct(totalLeak > 0 ? topSegment.leakSek / totalLeak : 0, 0)} />
+            )}
+          </section>
         </div>
 
-        {/* Main area: table (~65%) + insight and charts (~35%); stacks on narrower screens */}
+        {/* Customers: key findings, table, then rep and product-group charts */}
         <SectionHeading
           icon={Users}
           title="Customers to review"
           hint="Ranked by SEK lost · click a customer for the lines"
         />
-        <div className="@container">
-          <div className="grid grid-cols-1 items-start gap-6 @min-[1280px]:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+        <div className="space-y-6">
+          <section aria-label="Key findings">
+            <h3 className="mb-3 text-base font-semibold text-[var(--plf-text)]">Key findings</h3>
+            {insights.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+                {insights.map((finding, index) => {
+                  const Icon = finding.icon;
+                  return (
+                    <article key={keyFindingLabels[index] ?? index} className="plf-card flex flex-col gap-2 p-4">
+                      <div className="flex items-center gap-2">
+                        <span className="flex size-8 items-center justify-center rounded-md bg-[var(--plf-primary-tint)] text-[var(--plf-primary)]">
+                          <Icon className="size-5" strokeWidth={2} aria-hidden />
+                        </span>
+                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--plf-text-muted)]">{keyFindingLabels[index] ?? 'Finding'}</span>
+                      </div>
+                      <p className="text-sm leading-6 text-[var(--plf-text)]">{finding.text}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="plf-card p-4 text-sm text-[var(--plf-text-muted)]">No findings in this selection.</p>
+            )}
+          </section>
             <section className="plf-card @container min-w-0" aria-labelledby="customers-title" aria-busy={loading}>
               {/* Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
@@ -1181,10 +1200,7 @@ export default function PriceLeaksPage() {
               )}
             </section>
 
-            <div className="grid grid-cols-1 gap-6 @min-[900px]:grid-cols-2 @min-[1280px]:grid-cols-1">
-              <div className="@min-[900px]:col-span-2 @min-[1280px]:col-span-1">
-                <InsightPanel insights={insights} />
-              </div>
+            <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-2">
               <ChartCard
                 title="SEK lost by rep"
                 caption="Possible leak for the customers each rep handles"
@@ -1204,7 +1220,6 @@ export default function PriceLeaksPage() {
                 ariaLabel="Bar chart of SEK lost by product group"
               />
             </div>
-          </div>
         </div>
 
         <FormulaCard threshold={threshold} />

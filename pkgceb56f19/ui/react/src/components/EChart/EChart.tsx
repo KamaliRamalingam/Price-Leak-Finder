@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 /** App colour tokens resolved to concrete values (eCharts draws on canvas, so it cannot read CSS variables). */
 export interface PlfColors {
   primary: string;
+  primaryDark: string;
   tint: string;
   text: string;
   muted: string;
@@ -24,6 +25,7 @@ function readColors(): PlfColors {
   const v = (name: string) => css.getPropertyValue(name).trim();
   return {
     primary: v('--plf-primary'),
+    primaryDark: v('--plf-primary-hover'),
     tint: v('--plf-primary-tint'),
     text: v('--plf-text'),
     muted: v('--plf-text-muted'),

@@ -49,6 +49,8 @@ export interface LeakResult {
   affectedCustomerCount: number;
   reviewedCustomerCount?: number;
   linesInScope: number;
+  totalInvoicedSek: number;
+  customersInScope: number;
   customers?: LeakCustomerRow[];
   byRep?: LeakGroupTotal[];
   byProductGroup?: LeakGroupTotal[];

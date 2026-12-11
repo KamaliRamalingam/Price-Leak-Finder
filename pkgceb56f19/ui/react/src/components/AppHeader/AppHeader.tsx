@@ -29,13 +29,9 @@ export default function AppHeader() {
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-[26px] font-bold leading-9 tracking-[-0.01em] text-[var(--plf-title)] md:text-[32px] md:leading-10">
               <span className="text-[var(--plf-brand-accent)]">B2B</span> Price-Leak Finder
-              <span className="hidden text-[22px] font-normal leading-8 xl:inline">
-                {' '}
-                · <span className="font-semibold">Review:</span> which customers pay below their agreed terms?
-              </span>
             </p>
             <p className="plf-caption text-[13px] leading-5">
-              Wholesale pricing control for contractor discounts
+              Which customers pay below their agreed terms?
               {info?.dataAsOf ? ` · Data up to ${info.dataAsOf}` : ''}
             </p>
           </div>

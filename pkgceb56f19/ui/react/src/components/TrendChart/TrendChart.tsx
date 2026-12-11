@@ -26,8 +26,8 @@ export default function TrendChart({ data, ariaLabel, onDark, className = 'h-40'
 
   const option = useMemo<EChartsOption>(() => {
     const line = onDark ? '#ffffff' : c.primary;
-    const axis = onDark ? 'rgba(255,255,255,0.75)' : c.muted;
-    const grid = onDark ? 'rgba(255,255,255,0.18)' : c.border;
+    const axis = onDark ? '#ffffff' : c.muted;
+    const grid = onDark ? 'rgba(255,255,255,0.28)' : c.border;
     const peak = data.reduce((best, d, i) => (d.leakSek > (data[best]?.leakSek ?? -1) ? i : best), 0);
     return {
       animationDuration: 600,

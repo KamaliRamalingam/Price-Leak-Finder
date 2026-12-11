@@ -55,26 +55,29 @@ export interface ShareSegment {
 }
 
 /** Thin horizontal stacked bar of shares (SVG, scales to its container). */
-export function ShareBar({ segments, className }: { segments: ShareSegment[]; className?: string }) {
-  const total = segments.reduce((s, x) => s + x.value, 0);
+export function ShareBar({ segments, caption, className }: { segments: ShareSegment[]; caption?: string; className?: string }) {
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   let x = 0;
   return (
-    <svg
-      viewBox="0 0 100 8"
-      preserveAspectRatio="none"
-      className={cn('h-2 w-full overflow-hidden rounded-full', className)}
-      role="img"
-      aria-label={segments.map((s) => `${s.label}: ${s.value}`).join(', ')}
-    >
-      <rect x="0" y="0" width="100" height="8" className="fill-[var(--plf-track)]" />
-      {total > 0 &&
-        segments.map((s) => {
-          const w = (s.value / total) * 100;
-          const rect = <rect key={s.label} x={x} y="0" width={w} height="8" className={s.fillClass} />;
-          x += w;
-          return rect;
-        })}
-    </svg>
+    <div className="space-y-1">
+      <svg
+        viewBox="0 0 100 8"
+        preserveAspectRatio="none"
+        className={cn('h-2 w-full overflow-hidden rounded-full', className)}
+        role="img"
+        aria-label={segments.map((segment) => `${segment.label}: ${segment.value}`).join(', ')}
+      >
+        <rect x="0" y="0" width="100" height="8" className="fill-[var(--plf-track)]" />
+        {total > 0 &&
+          segments.map((segment) => {
+            const width = (segment.value / total) * 100;
+            const rect = <rect key={segment.label} x={x} y="0" width={width} height="8" className={segment.fillClass} />;
+            x += width;
+            return rect;
+          })}
+      </svg>
+      {caption && <p className="text-xs text-[var(--plf-text-muted)]">{caption}</p>}
+    </div>
   );
 }
 

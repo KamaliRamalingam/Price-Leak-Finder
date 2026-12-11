@@ -34,6 +34,15 @@ type PriceLeakAnalysis.Result {
   linesInScope: int
 
   /**
+   * Total invoiced value in SEK across the in-scope lines, invoicedPrice * quantity.
+   * Lets the UI show the leak as a percentage of invoiced value.
+   */
+  totalInvoicedSek: double
+
+  /** Number of distinct customers with at least one in-scope line. */
+  customersInScope: int
+
+  /**
    * Affected customers, sorted by {@link PriceLeakAnalysis.CustomerRow#totalLeakSek} descending.
    */
   customers: [PriceLeakAnalysis.CustomerRow]

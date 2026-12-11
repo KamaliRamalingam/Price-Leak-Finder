@@ -141,6 +141,17 @@ function analyze(criteria) {
     );
   });
 
+  var totalInvoicedSek = 0;
+  var scopeCustomers = {};
+  PricingInvoiceLine.fetchObjStream({
+    filter: scopeFilter(criteria),
+    include: 'invoicedPrice, quantity, customer.id',
+  }).each(function (line) {
+    totalInvoicedSek += (line.invoicedPrice || 0) * (line.quantity || 0);
+    if (line.customer && line.customer.id) {
+      scopeCustomers[line.customer.id] = true;
+    }
+  });
   return PriceLeakAnalysis.Result.make({
     threshold: thresholdOf(criteria),
     totalLeakSek: Math.round(totalLeak * 100) / 100,
@@ -148,6 +159,8 @@ function analyze(criteria) {
     affectedCustomerCount: ids.length,
     reviewedCustomerCount: reviewedCount,
     linesInScope: PricingInvoiceLine.fetchCount({ filter: scopeFilter(criteria) }),
+    totalInvoicedSek: round2(totalInvoicedSek),
+    customersInScope: Object.keys(scopeCustomers).length,
     customers: customers.build(),
     byRep: toGroupTotals(byRep),
     byProductGroup: toGroupTotals(byGroup),
